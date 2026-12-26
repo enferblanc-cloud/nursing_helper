@@ -21,6 +21,7 @@ The interface is Traditional Chinese (Taiwan) with English clinical terms. The g
 - `public/rules.js`: dressing data (`D`), solutions (`SOL`), outer layers (`OUT`) and `recommend(w)`. No page access, so the tests can load it alone.
 - `public/app.js`: form definitions, note text, storage, events. One block, no framework, no build step.
 - `public/style.css`, `public/fonts/`: styles and self-hosted fonts (OFL licences are beside them).
+- `public/favicon.svg`, `public/apple-touch-icon.png`: the same icon for the browser tab and the phone Home Screen (180 px, square corners because the phone rounds them). Change both together.
 - `public/_headers`: security headers and `noindex` for Cloudflare.
 - `wrangler.jsonc`: Cloudflare settings. `name` must match the Worker name in the Cloudflare dashboard.
 
