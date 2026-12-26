@@ -1,4 +1,4 @@
-# 社區護理小幫手 (nurse-note-helper)
+# 社區護理小幫手 (nursing-helper)
 
 A static web app for community nurses. It does two jobs:
 

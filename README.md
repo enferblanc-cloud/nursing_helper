@@ -39,10 +39,10 @@ Claude Code 會自動讀 `CLAUDE.md`，知道這個專案的規則。想先在�
 1. 登入 [Cloudflare](https://dash.cloudflare.com/)，打開 **Workers & Pages**，按 **Create application**，選 **GitHub**。
 2. 授權後選 `nursing_helper` 這個 repository。
 3. 確認設定：
-   - Worker 名稱：`nurse-note-helper`（要和 `wrangler.jsonc` 裡的 `name` 一樣，不然會失敗）
+   - Worker 名稱：`nursing-helper`（要和 `wrangler.jsonc` 裡的 `name` 一樣，不然會失敗）
    - Build command：留空
    - Deploy command：`npx wrangler deploy`
-4. 按 **Save and Deploy**。完成後網址會是 `https://nurse-note-helper.你的帳號子網域.workers.dev`。
+4. 按 **Save and Deploy**。完成後網址會是 `https://nursing-helper.你的帳號子網域.workers.dev`。
 
 之後只要把修改推送到 GitHub 的 `main`，Cloudflare 就會自動更新網站。
 
