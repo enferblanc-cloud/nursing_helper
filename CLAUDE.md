@@ -11,7 +11,7 @@ The interface is Traditional Chinese (Taiwan) with English clinical terms. The g
 
 - `npm install`: once, after downloading.
 - `npm run dev`: local copy at http://localhost:8787, served the way Cloudflare serves it.
-- `npm test`: dressing rules over every combination of answers (about 3.5 million, 20-60 seconds). Run after any change to `public/rules.js`.
+- `npm test`: dressing rules over every combination of answers (about 3.9 million, 20-60 seconds). Run after any change to `public/rules.js`.
 - `npm run test:ui`: browser checks. The first time, run `npx playwright install chromium`. Run after any change to the page, styles, `app.js` or `_headers`.
 - `npm run deploy`: rules test, then deploy to Cloudflare. If Cloudflare is connected to the GitHub repository, a push to `main` deploys by itself, so don't also run this.
 
@@ -57,6 +57,9 @@ Fixed wording and behaviour, set by the project owner. Don't rephrase:
 - Shower: if nobody helps, refer to a PCA agency, 3 days a week with incontinence and 2 without, `Agency PCA x2/7 until (date)`. On follow-up visits SKIN says only whether it is in place and until when. PLAN never repeats the date.
 - On the day of discharge, SOCIAL has `Discharge today. Suggested pt to see GP in one week.` and PLAN has only the discharge line.
 - There is no identity, consent or allergy checklist, no next visit date in PLAN and no 24-hour urine jug. They were removed on request.
+- Iodosorb and Inadine are listed by product name. Both are suggested only with infection signs and never with the iodine caution flag or a skin tear. Inadine is only for shallow wounds with no or low exudate, without slough.
+- A wound type is listed in `TYPE` (`app.js`) and in `TYPES` (`tests/rules.test.mjs`). Abrasion gets the same dressing order as Burn, without the burns referral.
+- Paraffin gauze is suggested only for clean shallow wounds. Zinc paste bandage and combine pad can be recorded but are never suggested.
 - No medical-grade honey. Flaminal Hydro is for low to moderate exudate and Flaminal Forte for moderate to high. On an infected wound the manufacturer requires medical supervision, so the page says to check with the doctor.
 
 ## How the code works

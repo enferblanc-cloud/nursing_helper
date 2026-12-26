@@ -12,11 +12,14 @@ hydrogel:{n:'Hydrogel',z:'水凝膠',ex:'IntraSite Gel, Solosite, Purilon',use:'
 alginate:{n:'Calcium alginate',z:'藻酸鹽敷料',ex:'Kaltostat, Algisite M, Melgisorb',use:'中到大量滲液、少量滲血、看得到底部的腔洞',no:'乾燥或少量滲液、乾焦痂、大量出血',wear:'滲液多時每天換，減少後約 2–4 天；沖淨殘留纖維'},
 fibre:{n:'Gelling fibre',z:'親水性纖維',ex:'Aquacel Extra, Durafiber',use:'中到大量滲液、腐肉、腔洞',no:'乾燥傷口、乾焦痂',wear:'吸飽或滲漏就換，最長天數依產品說明'},
 super:{n:'Superabsorbent pad',z:'超吸收墊',ex:'Zetuvit Plus, Vliwasorb, Mextra',use:'中到大量滲液，常作外層',no:'乾燥或少量滲液',wear:'吸飽或滲漏就換',self:1},
-cadex:{n:'Cadexomer iodine',z:'卡地姆碘',ex:'Iodosorb, Iodoflex',use:'有滲液的感染或腐肉傷口',no:'碘過敏、甲狀腺或腎臟疾病、懷孕、哺乳、兒童、皮膚撕裂傷',wear:'顏色變淡就換；單次最多 50 g、每週最多 150 g',anti:1},
+cadex:{n:'Iodosorb',z:'卡地姆碘 cadexomer iodine',ex:'Iodosorb 軟膏、粉劑，Iodoflex',use:'有滲液，而且有感染徵象或腐肉的傷口。滲液多時選粉劑',no:'碘過敏、甲狀腺或腎臟疾病、服用 lithium、懷孕、哺乳、兒童、皮膚撕裂傷、乾的壞死組織；不要和含汞消毒劑或 taurolidine 一起用',wear:'至少 3 mm 厚。棕色變黃或灰就換，通常每 2–3 天。單次最多 50 g、每週最多 150 g、療程最長 3 個月',anti:1},
+inadine:{n:'Inadine',z:'優碘網紗 povidone-iodine',ex:'Inadine',use:'淺、乾到少量滲液，而且有感染徵象的傷口，例如小燒燙傷、擦傷',no:'碘過敏、甲狀腺或腎臟疾病、服用 lithium、懷孕、哺乳、兒童、皮膚撕裂傷；有深度或潛行的傷口。膿或腐肉多時效果較差',wear:'只放一層，外面要蓋敷料。橘色變白就換，抗菌效果約 2 天。一次最多 4 片，超過 1 週要有醫師監督',anti:1},
 silver:{n:'Silver dressing',z:'含銀敷料',ex:'Aquacel Ag, Mepilex Ag, Acticoat',use:'有感染徵象且有滲液的傷口',no:'銀過敏、乾燥傷口、沒有感染的健康肉芽',wear:'依產品說明；使用 2 週後重新評估',anti:1},
 flhydro:{n:'Flaminal Hydro',z:'酵素藻膠，滲液較少時用',ex:'Flaminal Hydro',use:'少到中量滲液；腐肉、腔洞或有感染徵象的傷口。不確定用哪一種時先用 Hydro',no:'對任何成分過敏、眼睛和眼皮；感染傷口要有醫師監督才用',wear:'塗 4–5 mm 厚，蓋滿傷口床。凝膠還完整可留 1–4 天，通常 3–4 天換。很快就化成水，改用 Forte'},
 flforte:{n:'Flaminal Forte',z:'酵素藻膠，滲液較多時用',ex:'Flaminal Forte',use:'中到大量滲液；腐肉、腔洞或有感染徵象的傷口',no:'對任何成分過敏、眼睛和眼皮、滲液少的傷口；感染傷口要有醫師監督才用',wear:'塗 4–5 mm 厚，蓋滿傷口床。凝膠還完整可留 1–4 天，通常 1–2 天換。傷口床出現乾白碎屑表示太乾，改用 Hydro'},
 dacc:{n:'DACC-coated dressing',z:'疏水性抗菌敷料',ex:'Cutimed Sorbact',use:'感染或菌量高的傷口，不含藥性抗菌成分',no:'不要和油性藥膏一起用',wear:'依滲液量和產品說明更換',anti:1},
+tulle:{n:'Paraffin gauze',z:'凡士林紗布',ex:'Jelonet',use:'乾淨的淺傷口、小燒燙傷，少到中量滲液',no:'凡士林過敏、乾燥或大量滲液、有深度的傷口；沒有抗菌作用',wear:'只放一層，外面要蓋敷料。通常每天換，乾掉會沾黏'},
+zinc:{n:'Zinc paste bandage',z:'鋅糊繃帶',ex:'Viscopaste, Flexidress',use:'小腿靜脈潰瘍周圍的濕疹或皮膚炎，依治療計畫使用',no:'對氧化鋅或成分過敏；動脈灌流不足、糖尿病小血管病變要先評估',wear:'不要拉緊，外面再包固定或加壓繃帶。最長 1 週'},
 charcoal:{n:'Charcoal dressing',z:'活性碳敷料',ex:'CarboFlex, Actisorb',use:'異味明顯的傷口，通常作為外層',no:'多數產品不可剪裁',wear:'潮濕後除臭效果會下降，依產品說明更換'}};
 // Cleansing solutions. badSol(id, w) works like bad().
 const SOL={
@@ -27,6 +30,7 @@ microdacyn:{n:'Microdacyn',z:'次氯酸 hypochlorous acid',use:'沒有感染徵�
 octenilin:{n:'Octenilin',z:'octenidine',use:'有感染徵象、結痂或懷疑生物膜的慢性傷口',how:'沖洗到看起來乾淨，或用浸濕的敷料軟化',no:'成分過敏；軟骨、眼、耳、鼻、膀胱、腹腔。不可加壓注入，腔洞要能讓液體流出'},
 iodine:{n:'Povidone-iodine',z:'優碘',use:'有感染徵象，而且治療計畫或醫師指示要用時',how:'短期使用，濃度和時間依治療計畫',no:'碘過敏、甲狀腺或腎臟疾病、服用 lithium、懷孕、哺乳、嬰兒、大面積傷口；不要蓋密閉敷料'}};
 const has=(w,f)=>(w.flags||[]).includes(f);
+const slough=w=>w.tissue==='Slough'||w.tissue==='Wet necrosis';
 const wet=w=>w.exudate==='Moderate'||w.exudate==='High', dryw=w=>w.exudate==='None';
 const st=w=>w.type==='Skin tear', eschar=w=>w.tissue==='Dry eschar', inf=w=>w.infection!=='No signs';
 const perfOK=w=>w.perfusion==='Confirmed adequate';
@@ -46,6 +50,9 @@ function bad(id,w){
  fibre:w.depth==='Base not visible'?'看不到底部，不要填塞':eschar(w)?'不適合乾焦痂':!wet(w)?'滲液不足，會乾掉沾黏':'',
  super:!wet(w)?'會把傷口吸得太乾':'',
  cadex:has(w,'Iodine caution')?'有碘的使用禁忌或注意事項':st(w)?'皮膚撕裂傷不建議用碘':dryw(w)?'需要滲液才能作用':w.depth==='Base not visible'?'看不到底部，不要填入':'',
+ inadine:has(w,'Iodine caution')?'有碘的使用禁忌或注意事項':st(w)?'皮膚撕裂傷不建議用碘':w.depth!=='Shallow'||has(w,'Bone / tendon exposed')?'只適合淺傷口':wet(w)?'滲液較多，考慮含銀敷料或 Iodosorb':slough(w)?'膿或腐肉多時效果較差':has(w,'Heavy bleeding')?'大量出血需緊急處理':'',
+ tulle:inf(w)?'沒有抗菌作用':w.depth!=='Shallow'||has(w,'Bone / tendon exposed')?'不適合有深度的傷口':slough(w)||eschar(w)?'不適合腐肉或壞死組織':dryw(w)?'乾掉會沾黏':w.exudate==='High'?'不會吸收滲液':'',
+ zinc:ischaemic(w)?'灌流不足，先評估':'',
  silver:has(w,'Silver allergy')?'銀過敏':dryw(w)?'多數產品需要滲液才能作用':'',
  flhydro:flam(w)||(dryw(w)?'傷口太乾，不在適用範圍':w.exudate==='High'?'滲液太多，改用 Flaminal Forte':''),
  flforte:flam(w)||(!wet(w)?'滲液太少，會乾掉；改用 Flaminal Hydro 或保濕敷料':''),
@@ -64,10 +71,11 @@ none:{n:'No secondary dressing needed',z:'不需要外層',use:'選的敷料本�
 gauze:{n:'Gauze',z:'紗布',use:'蓋住並保護乾燥傷口',how:'乾的使用，不要弄濕焦痂',no:'不要直接貼在濕的傷口床，乾掉會沾黏；吸收力低'},
 tubular:{n:'Tubular bandage',z:'管狀繃帶',use:'手腳，尤其是脆弱皮膚，不必用膠帶',how:'尺寸剛好貼合，不壓迫',no:'太緊；指頭變色、發麻或疼痛就拿掉'},
 crepe:{n:'Crepe bandage',z:'彈性繃帶',use:'手腳，敷料較大或形狀不規則',how:'輕輕包，只用來固定',no:'動脈灌流不足；不能代替加壓治療'},
+sheet:{n:'Retention sheet',z:'固定貼布',use:'關節或不平的位置，皮膚健康',how:'例如 Hypafix, Fixomull。撕除前先用油軟化',no:'脆弱皮膚、有感染徵象的傷口、黏膠過敏'},
 tape:{n:'Tape',z:'膠帶',use:'軀幹等不能包繃帶的位置，皮膚健康',how:'不要拉緊',no:'脆弱皮膚、皮膚撕裂傷、膠帶過敏'}};
 function badOut(k,w,prim){
  const dryEs=eschar(w)&&(!perfOK(w)||inf(w));
- if(k==='tape')return fragile(w)?'撕除時可能傷到脆弱皮膚':'';
+ if(k==='tape'||k==='sheet')return fragile(w)?'撕除時可能傷到脆弱皮膚':k==='sheet'&&inf(w)?'有感染徵象時不要使用':'';
  if(k==='crepe')return ischaemic(w)?'灌流不足，避免壓迫':'';
  if(k==='gauze'||k==='tubular'||k==='none')return'';
  if(dryEs)return'乾焦痂先保持乾燥';
@@ -75,7 +83,7 @@ function badOut(k,w,prim){
  if(prim==='hydrogel'&&(k==='foam'||k==='silfoam'))return'會把水凝膠的水分吸走';
  return bad(k,w)}
 function outers(prim,w){
- const ok=a=>a.filter(k=>k!==prim&&!badOut(k,w,prim)),e=w.exudate,fix=ok(['tubular','crepe','tape']);
+ const ok=a=>a.filter(k=>k!==prim&&!badOut(k,w,prim)),e=w.exudate,fix=ok(['tubular','crepe','sheet','tape']);
  if(prim==='dry')return{cover:['gauze'],fix};
  if(['film','silfoam','hydrocolloid'].includes(prim))return{cover:['none'],fix:fragile(w)?['tubular']:[],self:1};
  if(['foam','super','lowadh'].includes(prim))return{cover:['none'],fix,maybe:1};
@@ -97,7 +105,7 @@ function recommend(w){
  if(w.type==='Burn')stop.push('深層、感染，或位於手、足、臉、會陰的燒燙傷：轉介燒燙傷專科。');
  if(w.type==='Surgical wound'&&(w.tissue!=='Closed incision'||w.depth!=='Shallow'||wet(w)))stop.push('手術傷口裂開或滲液增加：盡快聯絡手術團隊。');
  if(w.tissue==='Hypergranulation')tips.push('過度增生的肉芽可能是隱性感染。處理摩擦和潮濕，持續不退或外觀異常要轉介。');
- if(w.type==='Venous leg ulcer')tips.push('加壓治療是關鍵，但要先測 ABPI。低於 0.9 或高於 1.3 先轉介，不要加壓。敷料更換配合繃帶時間。');
+ if(w.type==='Venous leg ulcer')tips.push('加壓治療是關鍵，但要先測 ABPI。低於 0.9 或高於 1.3 先轉介，不要加壓。敷料更換配合繃帶時間。周圍有濕疹時，可依治療計畫用鋅糊繃帶。');
  if(w.type==='Pressure injury')tips.push('減壓比敷料重要：檢查床墊、坐墊、翻身和足跟懸空。第 3、4 期或無法分期要轉介。');
  if(st(w))tips.push('皮瓣能復位就輕輕復位，不要拉緊。敷料上畫箭頭標示撕除方向和日期，外層用管狀繃帶固定。');
  if(w.type==='Malignant wound')tips.push('以控制滲液、異味、出血和疼痛為主，與緩和或腫瘤團隊討論。');
@@ -109,21 +117,23 @@ function recommend(w){
  if(dryEs)c=['dry'];
  else if(has(w,'Heavy bleeding'))c=[];
  else if(w.depth==='Base not visible')c=wet(w)?['super']:['lowadh'];
- else if(inf(w))c={None:['dacc'],Low:['cadex','silver','flhydro','dacc'],Moderate:['silver','cadex','flhydro','dacc'],High:['silver','cadex','flforte','dacc']}[e];
+ else if(inf(w))c={None:['inadine','dacc'],Low:['inadine','cadex','silver','flhydro','dacc'],Moderate:['silver','cadex','flhydro','dacc'],High:['silver','cadex','flforte','dacc']}[e];
  else if(eschar(w))c=['hydrogel'];
  else if(w.depth==='Cavity')c=wet(w)?['fibre','alginate',fl]:['hydrogel',fl];
  else if(st(w))c={None:['silcontact'],Low:['silfoam','silcontact'],Moderate:['silfoam','silcontact'],High:['silcontact','fibre']}[e].concat(wet(w)?'fibre':'lowadh');
  else if(w.tissue==='Closed incision')c={None:['lowadh','film','silcontact'],Low:['lowadh','silfoam'],Moderate:['silfoam','foam'],High:['super']}[e];
  else if(w.tissue==='Slough'||w.tissue==='Wet necrosis')c=wet(w)?['fibre',fl,'alginate']:['hydrogel',fl,'hydrocolloid'];
- else c={None:['silcontact','film','hydrocolloid','lowadh'],Low:['silfoam','foam','hydrocolloid','silcontact','lowadh'],Moderate:['silfoam','foam','fibre'],High:['fibre','alginate','super']}[e];
+ else c={None:['silcontact','film','hydrocolloid','lowadh'],Low:['silfoam','foam','hydrocolloid','silcontact','tulle','lowadh'],Moderate:['silfoam','foam','fibre'],High:['fibre','alginate','super']}[e];
+ if((w.type==='Burn'||w.type==='Abrasion')&&c.length)c=[c[0],'tulle',...c.slice(1)];
  if(has(w,'Minor bleeding')&&!eschar(w))c=['alginate',...c];
  c=[...new Set(c)].filter(i=>!bad(i,w)).slice(0,inf(w)?4:3);
  if(inf(w)&&c.includes(fl))tips.push('Flaminal 用在感染傷口，原廠要求有醫師監督，先跟醫師確認。');
+ if(c.includes('cadex')||c.includes('inadine'))tips.push('用含碘敷料前，先問碘過敏、甲狀腺、腎臟、懷孕哺乳和 lithium。有任何一項，先問醫師。');
  const clean=dryEs?['乾焦痂保持乾燥，不要浸泡或沖洗軟化。']:
   [w.depth==='Base not visible'?'看不到底部，不要加壓灌洗，先轉介評估。':'沖洗量約為每公分傷口長度 50–100 mL，力道要能帶走碎屑但不傷組織。','清洗液接近體溫，減少傷口降溫。周圍皮膚輕輕拍乾，不要摩擦傷口床。',
   'Hydrogen peroxide 和 chlorhexidine 可能傷害肉芽組織，不要例行用來沖洗開放傷口。'];
- const slough=w.tissue==='Slough'||w.tissue==='Wet necrosis',none=dryEs||has(w,'Heavy bleeding');
- const sol=none?[]:(inf(w)?['prontosan','octenilin','iodine','saline']:slough?['prontosan','microdacyn','octenilin','saline']:['saline','water']).filter(i=>!badSol(i,w));
+ const none=dryEs||has(w,'Heavy bleeding');
+ const sol=none?[]:(inf(w)?['prontosan','octenilin','iodine','saline']:slough(w)?['prontosan','microdacyn','octenilin','saline']:['saline','water']).filter(i=>!badSol(i,w));
  const avoidSol=none?[]:Object.keys(SOL).filter(i=>i!=='iodine'||inf(w)||has(w,'Iodine caution')).map(i=>[i,badSol(i,w)]).filter(x=>x[1]);
  const avoid=Object.keys(D).filter(i=>!D[i].anti||inf(w)||i==='cadex'&&has(w,'Iodine caution')).map(i=>[i,bad(i,w)]).filter(x=>x[1]);
  if(!inf(w))tips.push('沒有感染徵象，不例行使用含銀、碘等抗菌敷料。');

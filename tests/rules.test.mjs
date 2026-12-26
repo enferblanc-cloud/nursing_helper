@@ -1,4 +1,4 @@
-// Goes through every combination of wound answers (about 3.5 million, 20-60 seconds) and checks that unsafe advice never appears.
+// Goes through every combination of wound answers (about 3.9 million, 20-60 seconds) and checks that unsafe advice never appears.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 const source = readFileSync(new URL('../public/rules.js', import.meta.url), 'utf8');
 const {D, SOL, OUT, recommend} = new Function(source + ';return {D, SOL, OUT, recommend}')();
 
-const TYPES = ['Skin tear', 'Pressure injury', 'Venous leg ulcer', 'Arterial ulcer', 'Diabetic foot ulcer', 'Surgical wound', 'Burn', 'Malignant wound', 'Other wound'];
+const TYPES = ['Skin tear', 'Abrasion', 'Pressure injury', 'Venous leg ulcer', 'Arterial ulcer', 'Diabetic foot ulcer', 'Surgical wound', 'Burn', 'Malignant wound', 'Other wound'];
 const TISSUE = ['Epithelialising', 'Granulating', 'Slough', 'Wet necrosis', 'Dry eschar', 'Hypergranulation', 'Closed incision'];
 const EXUDATE = ['None', 'Low', 'Moderate', 'High'];
 const INFECTION = ['No signs', 'Local signs', 'Spreading / systemic'];
@@ -34,6 +34,10 @@ function problems(w, r) {
   no(hydro && w.exudate === 'High', 'Flaminal Hydro on high exudate');
   no(forte && !wet, 'Flaminal Forte on low exudate');
   no(flaminal && infected && !r.tips.some(t => t.includes('醫師監督')), 'Flaminal on infection without the doctor reminder');
+  no(p.includes('inadine') && (has('Iodine caution') || !infected || w.type === 'Skin tear' || w.depth !== 'Shallow' || joint || wet || /Slough|necrosis|eschar/.test(w.tissue)), 'Inadine');
+  no((p.includes('inadine') || p.includes('cadex')) && !r.tips.some(t => t.includes('含碘敷料前')), 'iodine dressing without the iodine questions');
+  no(p.includes('tulle') && (infected || w.depth !== 'Shallow' || w.exudate === 'None' || w.exudate === 'High' || /Slough|necrosis|eschar/.test(w.tissue)), 'paraffin gauze');
+  no(p.includes('zinc'), 'zinc paste bandage is never suggested as a wound dressing');
   no(has('Silicone allergy') && (p.includes('silfoam') || p.includes('silcontact') || r.pick.some(q => q.out.cover.includes('silfoam'))), 'silicone allergy');
   no(w.tissue === 'Dry eschar' && w.perfusion !== 'Confirmed adequate' && !has('Heavy bleeding') && !dryOnly, 'dry eschar not kept dry');
   no(w.infection === 'Spreading / systemic' && !r.stop.length, 'spreading infection without a warning');
@@ -54,6 +58,7 @@ function problems(w, r) {
     no(!o.self && !o.fix.length, 'nothing to hold the dressing');
     no(a.includes(id), 'same dressing inside and outside');
     no(fragile && (a.includes('tape') || a.includes('foam')), 'adhesive on fragile skin');
+    no(a.includes('sheet') && (infected || fragile), 'retention sheet on infected or fragile skin');
     no(a.includes('film') && (infected || fragile || wet), 'film as outer dressing');
     no(a.includes('crepe') && (w.perfusion === 'Reduced' || w.type === 'Arterial ulcer'), 'crepe on poor perfusion');
     no(id === 'hydrogel' && (a.includes('foam') || a.includes('silfoam')), 'foam over hydrogel');
@@ -69,7 +74,7 @@ test('no unsafe advice in any combination', () => {
     n++;
     for (const name of problems(w, recommend(w))) { found[name] ??= {count: 0, first: w}; found[name].count++; }
   }
-  assert.equal(n, 3483648);
+  assert.equal(n, 3870720);
   assert.deepEqual(found, {});
 });
 
