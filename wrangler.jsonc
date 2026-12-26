@@ -5,9 +5,9 @@
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./public" },
   "workers_dev": true,
-  // Old versions stay off the internet.
+  // Old versions and previews stay off the internet.
   "preview_urls": false,
-  // Each pull request gets its own public preview address. It needs no settings of its own.
+  // Needed for Cloudflare to build pull requests. No public address, because preview_urls is off.
   "previews": {},
   "send_metrics": false
 }
