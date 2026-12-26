@@ -7,5 +7,7 @@
   "workers_dev": true,
   // Old versions stay off the internet.
   "preview_urls": false,
+  // Each pull request gets its own public preview address. It needs no settings of its own.
+  "previews": {},
   "send_metrics": false
 }
