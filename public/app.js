@@ -5,7 +5,7 @@ const LS=()=>localStorage,SS=()=>sessionStorage;
 // "English 中文" → label with muted Chinese
 const cut=s=>{const m=s.match(/^([^\u3400-\u9fff]*?)\s*([\u3400-\u9fff].*)?$/);return m&&m[1]?[m[1],m[2]||'']:[s,'']};
 const lab=s=>{const[a,b]=cut(s);return esc(a)+(b?`<span class="z">${esc(b)}</span>`:'')};
-const TYPE=['Skin tear 皮膚撕裂傷','Pressure injury 壓力性損傷','Venous leg ulcer 靜脈性潰瘍','Arterial ulcer 動脈性潰瘍','Diabetic foot ulcer 糖尿病足','Surgical wound 手術傷口','Burn 燒燙傷','Malignant wound 惡性傷口','Other wound 其他'];
+const TYPE=['Skin tear 皮膚撕裂傷','Abrasion 擦傷','Pressure injury 壓力性損傷','Venous leg ulcer 靜脈性潰瘍','Arterial ulcer 動脈性潰瘍','Diabetic foot ulcer 糖尿病足','Surgical wound 手術傷口','Burn 燒燙傷','Malignant wound 惡性傷口','Other wound 其他'];
 const TIS=['Epithelialising 上皮生長','Granulating 肉芽','Slough 腐肉','Wet necrosis 濕性壞死','Dry eschar 乾焦痂','Hypergranulation 肉芽過度增生','Closed incision 縫合閉合'];
 const EXU=['None 無','Low 少','Moderate 中','High 多'];
 // Field: [key, label, kind, options|unit, {t: sentence template, j: join to previous field, pre: may be kept in a preset}]

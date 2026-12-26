@@ -1,4 +1,4 @@
-// Goes through every combination of wound answers (about 3.5 million, 20-60 seconds) and checks that unsafe advice never appears.
+// Goes through every combination of wound answers (about 3.9 million, 20-60 seconds) and checks that unsafe advice never appears.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 const source = readFileSync(new URL('../public/rules.js', import.meta.url), 'utf8');
 const {D, SOL, OUT, recommend} = new Function(source + ';return {D, SOL, OUT, recommend}')();
 
-const TYPES = ['Skin tear', 'Pressure injury', 'Venous leg ulcer', 'Arterial ulcer', 'Diabetic foot ulcer', 'Surgical wound', 'Burn', 'Malignant wound', 'Other wound'];
+const TYPES = ['Skin tear', 'Abrasion', 'Pressure injury', 'Venous leg ulcer', 'Arterial ulcer', 'Diabetic foot ulcer', 'Surgical wound', 'Burn', 'Malignant wound', 'Other wound'];
 const TISSUE = ['Epithelialising', 'Granulating', 'Slough', 'Wet necrosis', 'Dry eschar', 'Hypergranulation', 'Closed incision'];
 const EXUDATE = ['None', 'Low', 'Moderate', 'High'];
 const INFECTION = ['No signs', 'Local signs', 'Spreading / systemic'];
@@ -74,7 +74,7 @@ test('no unsafe advice in any combination', () => {
     n++;
     for (const name of problems(w, recommend(w))) { found[name] ??= {count: 0, first: w}; found[name].count++; }
   }
-  assert.equal(n, 3483648);
+  assert.equal(n, 3870720);
   assert.deepEqual(found, {});
 });
 

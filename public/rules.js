@@ -124,7 +124,7 @@ function recommend(w){
  else if(w.tissue==='Closed incision')c={None:['lowadh','film','silcontact'],Low:['lowadh','silfoam'],Moderate:['silfoam','foam'],High:['super']}[e];
  else if(w.tissue==='Slough'||w.tissue==='Wet necrosis')c=wet(w)?['fibre',fl,'alginate']:['hydrogel',fl,'hydrocolloid'];
  else c={None:['silcontact','film','hydrocolloid','lowadh'],Low:['silfoam','foam','hydrocolloid','silcontact','tulle','lowadh'],Moderate:['silfoam','foam','fibre'],High:['fibre','alginate','super']}[e];
- if(w.type==='Burn'&&c.length)c=[c[0],'tulle',...c.slice(1)];
+ if((w.type==='Burn'||w.type==='Abrasion')&&c.length)c=[c[0],'tulle',...c.slice(1)];
  if(has(w,'Minor bleeding')&&!eschar(w))c=['alginate',...c];
  c=[...new Set(c)].filter(i=>!bad(i,w)).slice(0,inf(w)?4:3);
  if(inf(w)&&c.includes(fl))tips.push('Flaminal 用在感染傷口，原廠要求有醫師監督，先跟醫師確認。');
