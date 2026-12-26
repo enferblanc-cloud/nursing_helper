@@ -1,0 +1,19 @@
+{
+  "name": "nurse-note-helper",
+  "version": "0.26.0",
+  "private": true,
+  "description": "Community nursing visit note builder and dressing selector (test version)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "node --test tests/rules.test.mjs",
+    "test:ui": "node --test tests/app.test.mjs",
+    "deploy": "npm test && wrangler deploy"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "wrangler": "^4.177.0"
+  }
+}

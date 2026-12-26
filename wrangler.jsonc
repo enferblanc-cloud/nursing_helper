@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Must be the same as the Worker name in the Cloudflare dashboard. It is also the first part of the workers.dev address.
+  "name": "nurse-note-helper",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  "workers_dev": true,
+  // Old versions stay off the internet.
+  "preview_urls": false,
+  "send_metrics": false
+}

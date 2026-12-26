@@ -1,0 +1,68 @@
+# 社區護理小幫手 (nurse-note-helper)
+
+A static web app for community nurses. It does two jobs:
+
+1. Build an English home-visit note by tapping options, then copy it into the clinical record system.
+2. Suggest a cleansing solution, a primary dressing and an outer dressing for a wound, and write the picks into the SKIN line of the note.
+
+The interface is Traditional Chinese (Taiwan) with English clinical terms. The generated note is English only. Reply to the project owner in Traditional Chinese, Taiwanese tone.
+
+## Commands
+
+- `npm install`: once, after downloading.
+- `npm run dev`: local copy at http://localhost:8787, served the way Cloudflare serves it.
+- `npm test`: dressing rules over every combination of answers (about 3.5 million, 20-60 seconds). Run after any change to `public/rules.js`.
+- `npm run test:ui`: browser checks. The first time, run `npx playwright install chromium`. Run after any change to the page, styles, `app.js` or `_headers`.
+- `npm run deploy`: rules test, then deploy to Cloudflare. If Cloudflare is connected to the GitHub repository, a push to `main` deploys by itself, so don't also run this.
+
+## Files
+
+- `public/index.html`: page skeleton, warning banner, reference links in the footer.
+- `public/rules.js`: dressing data (`D`), solutions (`SOL`), outer layers (`OUT`) and `recommend(w)`. No page access, so the tests can load it alone.
+- `public/app.js`: form definitions, note text, storage, events. One block, no framework, no build step.
+- `public/style.css`, `public/fonts/`: styles and self-hosted fonts (OFL licences are beside them).
+- `public/_headers`: security headers and `noindex` for Cloudflare.
+- `wrangler.jsonc`: Cloudflare settings. `name` must match the Worker name in the Cloudflare dashboard.
+
+## Rules that must not be broken
+
+- **No patient data.** No fields for names, addresses, record numbers or dates of birth. The note says `Pt`. Never put real notes or patient details in code, tests, commits or issues.
+- **No workplace names.** The site and repository are public. Use general names for hospitals, services, agencies and drop-off sites, never the real ones.
+- **Nothing leaves the browser.** No analytics, no external fonts or scripts, no server. The policy in `_headers` blocks all of it (`connect-src 'none'`); keep it that way.
+- **This is a test version.** Keep the yellow banner on every tab: not reviewed by a nurse, no patient data. Remove it only when the owner says a nurse has reviewed the dressing advice.
+- **Keep `noindex`** in both `_headers` and the page. Don't add a `robots.txt` that blocks crawling, because crawlers must be able to read the `noindex`.
+- **Dressing advice needs a source.** Check the manufacturer's instructions or a published guideline before you change `rules.js`, add the link to the page footer, and add a check to `tests/rules.test.mjs`. If no source covers a case, leave the product out of the suggestions.
+- Rules must fail safe: dry eschar with unconfirmed perfusion stays dry, unseen wound bases are not packed, heavy bleeding shows the 000 warning, infection shows the referral advice.
+
+## Interface decisions
+
+- All options stay laid out and work with one tap. Don't hide them in expandable rows. The exceptions are the rarely used groups that are already dropdowns (Education, Communication, OBS, D/C handover).
+- Simple enough for a few taps, clean and professional, clear sections and large text. Indigo with apricot. No green.
+- Defaults have a dashed frame until the nurse confirms them, and copying waits for that check. There are no defaults for medication, falls, SOCIAL, PATH or PLAN.
+- Buttons are at least 44 px high. Nothing may scroll sideways at 340 px.
+
+## Note format
+
+Order: opening line, CNS, CVS/RESP, GIT/RENAL, MED, MOB, SKIN, SOCIAL, PATH, PLAN. Short sentences with abbreviations. In the copied text the headings are bold and PLAN is bold and underlined; plain text is copied beside it.
+
+Fixed wording and behaviour, set by the project owner. Don't rephrase:
+
+- `Meds given as per MAR from lockbox`; `Has adequate med supply at home`; opioid count `Endone 5mg=5tabs left`.
+- `Telehealth completed with patient` / `... with patient and family`.
+- `SW to be ax for ...`.
+- `BNO day 3`; `Prompted Coloxyl & Senna/Movicol`. Diarrhoea asks for Bristol type 1-7 and times per day.
+- Any fall asks for the VHIMS number and what the nurse did.
+- CVS/RESP `Nil issues noted` replaces the separate answers, and the other way round.
+- PLAN: `Weekly weight on Thu on Service scale` / `Weekly weight on Tue on own scale`; `Next wound dx due on (date)`. A dressing change is by the nurse unless the patient or family is picked.
+- Shower: if nobody helps, refer to a PCA agency, 3 days a week with incontinence and 2 without, `Agency PCA x2/7 until (date)`. On follow-up visits SKIN says only whether it is in place and until when. PLAN never repeats the date.
+- On the day of discharge, SOCIAL has `Discharge today. Suggested pt to see GP in one week.` and PLAN has only the discharge line.
+- There is no identity, consent or allergy checklist, no next visit date in PLAN and no 24-hour urine jug. They were removed on request.
+- No medical-grade honey. Flaminal Hydro is for low to moderate exudate and Flaminal Forte for moderate to high. On an infected wound the manufacturer requires medical supervision, so the page says to check with the doctor.
+
+## How the code works
+
+- A field is `[key, label, kind, options, extras]`. In `extras`, `t` turns the answer into note text, `j` joins it to the previous sentence, `if` decides whether to show it, `pre` lets it be saved in a preset, `ph` is the placeholder.
+- A label is English, then Chinese. `cut()` splits it at the first Chinese character, so keep all English text before that.
+- `BASE` is the main form, `MOD` the optional sections, `DD` the dropdown groups.
+- Storage: `sessionStorage` `cn-draft` (current note, gone when the tab closes); `localStorage` `cn-presets`, `cn-phrases`, `cn-bag`, `cn-nodef`.
+- `S.ver` is the version of the saved draft. When you rename or remove an answer or change its shape, raise the version and add a step to the `upgrade` chain so that open drafts still work. Saved presets are cleaned where `P` is loaded.
