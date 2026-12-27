@@ -38,6 +38,7 @@ The interface is Traditional Chinese (Taiwan) with English clinical terms. The g
 ## Interface decisions
 
 - All options stay laid out and work with one tap. Don't hide them in expandable rows. The exceptions are the rarely used groups that are already dropdowns (Education, Communication, OBS, D/C handover).
+- The nurse uses it on a phone, so check 340 and 390 px first. Nobody should have to fill the note from top to bottom: the left bar (`#jump`) is always in view, lists every system, and shows the questions of the current one. 找項目 opens the whole list with a search. From 1000 px the whole list stays open.
 - Simple enough for a few taps, clean and professional, clear sections and large text. Indigo with apricot. No green.
 - Defaults have a dashed frame until the nurse confirms them, and copying waits for that check. There are no defaults for medication, falls, SOCIAL, PATH or PLAN.
 - Buttons are at least 44 px high. Nothing may scroll sideways at 340 px.
@@ -68,6 +69,7 @@ Fixed wording and behaviour, set by the project owner. Don't rephrase:
 - A field is `[key, label, kind, options, extras]`. In `extras`, `t` turns the answer into note text, `j` joins it to the previous sentence, `if` decides whether to show it, `pre` lets it be saved in a preset, `ph` is the placeholder.
 - A label is English, then Chinese. `cut()` splits it at the first Chinese character, so keep all English text before that.
 - A note can hold up to 8 wounds: `S.v.wound`, `S.v.wound2`, ... counted by `S.wn`. `S.dw` is the wound the dressing selector fills in, and `S.dd` keeps the selector answers of the others. Allergy and iodine flags (`PAT`) belong to the patient and follow to every wound. With one wound the note says `Wound:`, with several `Wound 1:`, `Wound 2:`. PLAN has one date line unless the date or the person differs.
+- `navMap()` builds the left bar from `secs()`. `NAME` holds short names for it (about 10 letters, to fit a phone); an empty name leaves a question out. `WORDS` adds search words.
 - `BASE` is the main form, `MOD` the optional sections, `DD` the dropdown groups.
 - Storage: `sessionStorage` `cn-draft` (current note, gone when the tab closes); `localStorage` `cn-presets`, `cn-phrases`, `cn-bag`, `cn-nodef`.
 - `S.ver` is the version of the saved draft. When you rename or remove an answer or change its shape, raise the version and add a step to the `upgrade` chain so that open drafts still work. Saved presets are cleaned where `P` is loaded.
