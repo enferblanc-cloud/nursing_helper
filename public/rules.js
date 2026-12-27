@@ -13,7 +13,7 @@ alginate:{n:'Calcium alginate',z:'藻酸鹽敷料',ex:'Kaltostat, Algisite M, Me
 fibre:{n:'Gelling fibre',z:'親水性纖維',ex:'Aquacel Extra, Durafiber',use:'中到大量滲液、腐肉、腔洞',no:'乾燥傷口、乾焦痂',wear:'吸飽或滲漏就換，最長天數依產品說明'},
 super:{n:'Superabsorbent pad',z:'超吸收墊',ex:'Zetuvit Plus, Vliwasorb, Mextra',use:'中到大量滲液，常作外層',no:'乾燥或少量滲液',wear:'吸飽或滲漏就換',self:1},
 cadex:{n:'Iodosorb',z:'卡地姆碘 cadexomer iodine',ex:'Iodosorb 軟膏、粉劑，Iodoflex',use:'有滲液，而且有感染徵象或腐肉的傷口。滲液多時選粉劑',no:'碘過敏、甲狀腺或腎臟疾病、服用 lithium、懷孕、哺乳、兒童、皮膚撕裂傷、乾的壞死組織；不要和含汞消毒劑或 taurolidine 一起用',wear:'至少 3 mm 厚。棕色變黃或灰就換，通常每 2–3 天。單次最多 50 g、每週最多 150 g、療程最長 3 個月',anti:1},
-inadine:{n:'Inadine',z:'優碘網紗 povidone-iodine',ex:'Inadine',use:'淺、乾到少量滲液，而且有感染徵象的傷口，例如小燒燙傷、擦傷',no:'碘過敏、甲狀腺或腎臟疾病、服用 lithium、懷孕、哺乳、兒童、皮膚撕裂傷；有深度或潛行的傷口。膿或腐肉多時效果較差',wear:'只放一層，外面要蓋敷料。橘色變白就換，抗菌效果約 2 天。一次最多 4 片，超過 1 週要有醫師監督',anti:1},
+inadine:{n:'Inadine',z:'優碘網紗 povidone-iodine',ex:'Inadine',use:'淺、乾到少量滲液，而且有感染徵象的傷口，例如小燒燙傷、擦傷',no:'碘過敏、任何甲狀腺疾病、嚴重腎臟疾病、懷孕、哺乳、放射性碘使用前後、Duhring 皰疹樣皮膚炎、皮膚撕裂傷。深的潰瘍、燒燙傷、大範圍傷口和 6 個月以下嬰兒要有醫師監督。膿或腐肉多時效果較差',wear:'周圍皮膚擦乾，只放一層，外面要蓋敷料。變白就換，剛開始、感染嚴重或滲液多時一天最多換 2 次。撕除時從對角輕輕拉開。超過 1 週要有醫師監督。NHS 資料建議一次最多 4 片',anti:1},
 silver:{n:'Silver dressing',z:'含銀敷料',ex:'Aquacel Ag, Mepilex Ag, Acticoat',use:'有感染徵象且有滲液的傷口',no:'銀過敏、乾燥傷口、沒有感染的健康肉芽',wear:'依產品說明；使用 2 週後重新評估',anti:1},
 flhydro:{n:'Flaminal Hydro',z:'酵素藻膠，滲液較少時用',ex:'Flaminal Hydro',use:'少到中量滲液；腐肉、腔洞或有感染徵象的傷口。不確定用哪一種時先用 Hydro',no:'對任何成分過敏、眼睛和眼皮；感染傷口要有醫師監督才用',wear:'塗 4–5 mm 厚，蓋滿傷口床。凝膠還完整可留 1–4 天，通常 3–4 天換。很快就化成水，改用 Forte'},
 flforte:{n:'Flaminal Forte',z:'酵素藻膠，滲液較多時用',ex:'Flaminal Forte',use:'中到大量滲液；腐肉、腔洞或有感染徵象的傷口',no:'對任何成分過敏、眼睛和眼皮、滲液少的傷口；感染傷口要有醫師監督才用',wear:'塗 4–5 mm 厚，蓋滿傷口床。凝膠還完整可留 1–4 天，通常 1–2 天換。傷口床出現乾白碎屑表示太乾，改用 Hydro'},
@@ -128,7 +128,9 @@ function recommend(w){
  if(has(w,'Minor bleeding')&&!eschar(w))c=['alginate',...c];
  c=[...new Set(c)].filter(i=>!bad(i,w)).slice(0,inf(w)?4:3);
  if(inf(w)&&c.includes(fl))tips.push('Flaminal 用在感染傷口，原廠要求有醫師監督，先跟醫師確認。');
- if(c.includes('cadex')||c.includes('inadine'))tips.push('用含碘敷料前，先問碘過敏、甲狀腺、腎臟、懷孕哺乳和 lithium。有任何一項，先問醫師。');
+ if(c.includes('cadex')||c.includes('inadine'))tips.push('用含碘敷料前，先問碘過敏、甲狀腺、腎臟、懷孕哺乳、lithium 和放射性碘。有任何一項，先不要用，問醫師。');
+ if(c.includes('inadine')&&w.type==='Burn')tips.push('燒燙傷用 Inadine，原廠要求有醫師監督。');
+ if(c.includes('inadine')&&w.infection==='Spreading / systemic')tips.push('感染嚴重時，Inadine 可能要搭配全身性抗生素，由醫師決定。');
  const clean=dryEs?['乾焦痂保持乾燥，不要浸泡或沖洗軟化。']:
   [w.depth==='Base not visible'?'看不到底部，不要加壓灌洗，先轉介評估。':'沖洗量約為每公分傷口長度 50–100 mL，力道要能帶走碎屑但不傷組織。','清洗液接近體溫，減少傷口降溫。周圍皮膚輕輕拍乾，不要摩擦傷口床。',
   'Hydrogen peroxide 和 chlorhexidine 可能傷害肉芽組織，不要例行用來沖洗開放傷口。'];

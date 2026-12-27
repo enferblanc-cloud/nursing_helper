@@ -36,6 +36,7 @@ function problems(w, r) {
   no(flaminal && infected && !r.tips.some(t => t.includes('醫師監督')), 'Flaminal on infection without the doctor reminder');
   no(p.includes('inadine') && (has('Iodine caution') || !infected || w.type === 'Skin tear' || w.depth !== 'Shallow' || joint || wet || /Slough|necrosis|eschar/.test(w.tissue)), 'Inadine');
   no((p.includes('inadine') || p.includes('cadex')) && !r.tips.some(t => t.includes('含碘敷料前')), 'iodine dressing without the iodine questions');
+  no(p.includes('inadine') && w.type === 'Burn' && !r.tips.some(t => t.includes('燒燙傷用 Inadine')), 'Inadine on a burn without the doctor reminder');
   no(p.includes('tulle') && (infected || w.depth !== 'Shallow' || w.exudate === 'None' || w.exudate === 'High' || /Slough|necrosis|eschar/.test(w.tissue)), 'paraffin gauze');
   no(p.includes('zinc'), 'zinc paste bandage is never suggested as a wound dressing');
   no(has('Silicone allergy') && (p.includes('silfoam') || p.includes('silcontact') || r.pick.some(q => q.out.cover.includes('silfoam'))), 'silicone allergy');

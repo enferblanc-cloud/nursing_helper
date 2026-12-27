@@ -103,6 +103,23 @@ test('writes the picked dressing into SKIN and keeps it after a reload', async (
   await context.close();
 });
 
+test('keeps several wounds apart and carries iodine caution to the next one', async () => {
+  const {context, page} = await open();
+  const fill = async type => { for (const [k, o] of [['type', type], ['tissue', 'Granulating'], ['exudate', 'Low'], ['infection', 'Local signs']]) await pick(page, k, o); };
+  await page.click('nav a[href="#dressing"]');
+  await fill('Pressure injury'); await pick(page, 'flags', 'Iodine caution');
+  await page.click('#prim-silver'); await page.click('#use');
+  await page.click('nav a[href="#dressing"]'); await page.click('#dwho [data-w="new"]');
+  await fill('Abrasion');
+  assert.equal(await page.locator('#prim-inadine').count(), 0);
+  await page.click('#prim-flhydro'); await page.click('#use');
+  assert.match(await note(page), /Wound 1: Pressure injury\..*Silver dressing.*\nWound 2: Abrasion\..*Flaminal Hydro/);
+  await page.click('[data-delw="0"]');
+  assert.match(await note(page), /Wound: Abrasion\./);
+  assert.doesNotMatch(await note(page), /Pressure injury/);
+  await context.close();
+});
+
 test('keeps a saved combination on this device', async () => {
   const {context, page} = await open();
   await page.fill('#pname', 'Test'); await page.click('#psave');

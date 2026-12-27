@@ -58,7 +58,7 @@ Fixed wording and behaviour, set by the project owner. Don't rephrase:
 - Shower: if nobody helps, refer to a PCA agency, 3 days a week with incontinence and 2 without, `Agency PCA x2/7 until (date)`. On follow-up visits SKIN says only whether it is in place and until when. PLAN never repeats the date.
 - On the day of discharge, SOCIAL has `Discharge today. Suggested pt to see GP in one week.` and PLAN has only the discharge line.
 - There is no identity, consent or allergy checklist, no next visit date in PLAN and no 24-hour urine jug. They were removed on request.
-- Iodosorb and Inadine are listed by product name. Both are suggested only with infection signs and never with the iodine caution flag or a skin tear. Inadine is only for shallow wounds with no or low exudate, without slough.
+- Iodosorb and Inadine are listed by product name. Both are suggested only with infection signs and never with the iodine caution flag or a skin tear. Inadine is only for shallow wounds with no or low exudate, without slough. The contraindications follow the Solventum 2024 leaflet; the limit of 4 dressings is from NHS Grampian, not the leaflet.
 - A wound type is listed in `TYPE` (`app.js`) and in `TYPES` (`tests/rules.test.mjs`). Abrasion gets the same dressing order as Burn, without the burns referral.
 - Paraffin gauze is suggested only for clean shallow wounds. Zinc paste bandage and combine pad can be recorded but are never suggested.
 - No medical-grade honey. Flaminal Hydro is for low to moderate exudate and Flaminal Forte for moderate to high. On an infected wound the manufacturer requires medical supervision, so the page says to check with the doctor.
@@ -67,6 +67,7 @@ Fixed wording and behaviour, set by the project owner. Don't rephrase:
 
 - A field is `[key, label, kind, options, extras]`. In `extras`, `t` turns the answer into note text, `j` joins it to the previous sentence, `if` decides whether to show it, `pre` lets it be saved in a preset, `ph` is the placeholder.
 - A label is English, then Chinese. `cut()` splits it at the first Chinese character, so keep all English text before that.
+- A note can hold up to 8 wounds: `S.v.wound`, `S.v.wound2`, ... counted by `S.wn`. `S.dw` is the wound the dressing selector fills in, and `S.dd` keeps the selector answers of the others. Allergy and iodine flags (`PAT`) belong to the patient and follow to every wound. With one wound the note says `Wound:`, with several `Wound 1:`, `Wound 2:`. PLAN has one date line unless the date or the person differs.
 - `BASE` is the main form, `MOD` the optional sections, `DD` the dropdown groups.
 - Storage: `sessionStorage` `cn-draft` (current note, gone when the tab closes); `localStorage` `cn-presets`, `cn-phrases`, `cn-bag`, `cn-nodef`.
 - `S.ver` is the version of the saved draft. When you rename or remove an answer or change its shape, raise the version and add a step to the `upgrade` chain so that open drafts still work. Saved presets are cleaned where `P` is loaded.
