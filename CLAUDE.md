@@ -37,10 +37,12 @@ The interface is Traditional Chinese (Taiwan) with English clinical terms. The g
 
 ## Interface decisions
 
-- All options stay laid out and work with one tap. Don't hide them in expandable rows. The exceptions are the rarely used groups that are already dropdowns (Education, Communication, OBS, D/C handover).
+- The page opens in the simple view (`SIMPLE`, `body.simple`): one card for each system with what to look at and ask, and the usual answers already in place as sentences. Tap a sentence to change it; one button marks the card as checked. It should be easy enough for a Year 7 student to learn in an hour.
+- The note can't be copied in the simple view until every card is checked (`S.ok`). Readings (BP, HR, SpO2, BGL and so on) are never filled in beforehand, and PATH starts empty.
+- 打開完整版 opens the full view and the browser remembers it. There all options stay laid out and work with one tap. Don't hide them in expandable rows. The exceptions are the rarely used groups that are already dropdowns (Education, Communication, D/C handover).
 - The nurse uses it on a phone, so check 340 and 390 px first. Nobody should have to fill the note from top to bottom: the left bar (`#jump`) is always in view, lists every system, and shows the questions of the current one. 找項目 opens the whole list with a search. From 1000 px the whole list stays open.
 - Simple enough for a few taps, clean and professional, clear sections and large text. Indigo with apricot. No green.
-- Defaults have a dashed frame until the nurse confirms them, and copying waits for that check. There are no defaults for medication, falls, SOCIAL, PATH or PLAN.
+- Defaults have a dashed frame until the nurse confirms them, and copying waits for that check. `DEF` applies to both views. `DEFS` adds meal prep, medication, aid, falls and living with family in the simple view only, because every card is checked there. PATH has no defaults, and PLAN has only the weekly weight.
 - Buttons are at least 44 px high. Nothing may scroll sideways at 340 px.
 
 ## Note format
@@ -54,8 +56,13 @@ Fixed wording and behaviour, set by the project owner. Don't rephrase:
 - `SW to be ax for ...`.
 - `BNO day 3`; `Prompted Coloxyl & Senna/Movicol`. Diarrhoea asks for Bristol type 1-7 and times per day.
 - Any fall asks for the VHIMS number and what the nurse did.
-- CVS/RESP `Nil issues noted` replaces the separate answers, and the other way round.
-- PLAN: `Weekly weight on Thu on Service scale` / `Weekly weight on Tue on own scale`; `Next wound dx due on (date)`. A dressing change is by the nurse unless the patient or family is picked.
+- Normal findings are left out and only problems are written: pain, SOB, chest pain, oedema, cough, nausea, urinary symptoms, recent falls, orientation, regular bowels, no wound infection. Kept when normal: `Engaged well in conversation`, `Sleeps well`, `Conx 2`, `D+I`, appetite, meals, meds, mobility, shower and who the patient lives with.
+- CVS/RESP `Nil issues noted` is written when all of it is normal. It replaces the separate answers, and the other way round.
+- There is no OBS section. BP, postural BP (PBP), HR, RR, SpO2 and temperature sit in CVS/RESP, and BGL in GIT/RENAL.
+- CNS has NESB with a typed language, then `Requires interpreter`, `Family assists in interpretation` or `Pt can communicate in simple English`. Pain and wound locations are one typed box each.
+- Appetite is good, fair or poor. Poor asks about supplements and a dietitian.
+- Walking aids include SPS, crutches, 2WF, 4WF, Sara Stedy and hoist. Sara Stedy or hoist clears `Indep` and asks for the level.
+- PLAN: `Weekly weight on Thu on Service scale` (written by default, left out on the day of discharge) / `Weekly weight on Tue on own scale`; `Next wound dx due on (date)`. A dressing change is by the nurse unless the patient or family is picked.
 - Shower: if nobody helps, refer to a PCA agency, 3 days a week with incontinence and 2 without, `Agency PCA x2/7 until (date)`. On follow-up visits SKIN says only whether it is in place and until when. PLAN never repeats the date.
 - On the day of discharge, SOCIAL has `Discharge today. Suggested pt to see GP in one week.` and PLAN has only the discharge line.
 - There is no identity, consent or allergy checklist, no next visit date in PLAN and no 24-hour urine jug. They were removed on request.
@@ -71,5 +78,5 @@ Fixed wording and behaviour, set by the project owner. Don't rephrase:
 - A note can hold up to 8 wounds: `S.v.wound`, `S.v.wound2`, ... counted by `S.wn`. `S.dw` is the wound the dressing selector fills in, and `S.dd` keeps the selector answers of the others. Allergy and iodine flags (`PAT`) belong to the patient and follow to every wound. With one wound the note says `Wound:`, with several `Wound 1:`, `Wound 2:`. PLAN has one date line unless the date or the person differs.
 - `navMap()` builds the left bar from `secs()`. `NAME` holds short names for it (about 10 letters, to fit a phone); an empty name leaves a question out. `WORDS` adds search words.
 - `BASE` is the main form, `MOD` the optional sections, `DD` the dropdown groups.
-- Storage: `sessionStorage` `cn-draft` (current note, gone when the tab closes); `localStorage` `cn-presets`, `cn-phrases`, `cn-bag`, `cn-nodef`.
+- Storage: `sessionStorage` `cn-draft` (current note, gone when the tab closes); `localStorage` `cn-presets`, `cn-phrases`, `cn-bag`, `cn-nodef`, `cn-full` (full view chosen).
 - `S.ver` is the version of the saved draft. When you rename or remove an answer or change its shape, raise the version and add a step to the `upgrade` chain so that open drafts still work. Saved presets are cleaned where `P` is loaded.
