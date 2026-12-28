@@ -103,6 +103,43 @@ test('writes the picked dressing into SKIN and keeps it after a reload', async (
   await context.close();
 });
 
+test('keeps several wounds apart and carries iodine caution to the next one', async () => {
+  const {context, page} = await open();
+  const fill = async type => { for (const [k, o] of [['type', type], ['tissue', 'Granulating'], ['exudate', 'Low'], ['infection', 'Local signs']]) await pick(page, k, o); };
+  await page.click('nav a[href="#dressing"]');
+  await fill('Pressure injury'); await pick(page, 'flags', 'Iodine caution');
+  await page.click('#prim-silver'); await page.click('#use');
+  await page.click('nav a[href="#dressing"]'); await page.click('#dwho [data-w="new"]');
+  await fill('Abrasion');
+  assert.equal(await page.locator('#prim-inadine').count(), 0);
+  await page.click('#prim-flhydro'); await page.click('#use');
+  assert.match(await note(page), /Wound 1: Pressure injury\..*Silver dressing.*\nWound 2: Abrasion\..*Flaminal Hydro/);
+  await page.click('[data-delw="0"]');
+  assert.match(await note(page), /Wound: Abrasion\./);
+  assert.doesNotMatch(await note(page), /Pressure injury/);
+  await context.close();
+});
+
+for (const width of [340, 390, 800, 1366]) test(`left bar leads to any question at ${width}px`, async () => {
+  const {context, page, problems} = await open({width, height: 780});
+  const top = k => page.$eval(`#form [data-f="${k}"]`, e => Math.round(e.getBoundingClientRect().top));
+  await page.click('#jump .gh:has-text("RENAL")');
+  await page.waitForSelector('#jump .cur [data-go=bow]');
+  assert.deepEqual(await page.$$eval('#jump button', a => a.filter(b => b.offsetWidth && b.scrollWidth > b.clientWidth + 1).map(b => b.innerText)), []);
+  await page.click('#jump [data-go=bow]');
+  assert.ok(Math.abs(await top('bow')) < 40);
+  if (width < 1000) await page.click('#nopen');
+  await page.fill('#nq', '衛教'); await page.press('#nq', 'Enter');
+  assert.ok(await page.isVisible('#dd-edu [data-f=edu] button'));
+  if (width < 1000) await page.click('#nopen');
+  await page.fill('#nq', 'catheter'); await page.click('#nmap [data-add=idc]');
+  assert.ok(await page.isVisible('#form [data-n=idc]'));
+  assert.equal(await page.evaluate(() => document.body.style.overflow), '');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
 test('keeps a saved combination on this device', async () => {
   const {context, page} = await open();
   await page.fill('#pname', 'Test'); await page.click('#psave');
