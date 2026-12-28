@@ -31,8 +31,12 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.close(); });
 
-async function open(viewport = {width: 390, height: 844}) {
+// The page starts in the simple view. full: true opens the full view, as a nurse who switched to it would see.
+async function open(viewport = {width: 390, height: 844}, {full = false, draft} = {}) {
   const context = await browser.newContext({viewport, permissions: ['clipboard-read', 'clipboard-write']});
+  if (full) await context.addInitScript(() => localStorage.setItem('cn-full', 'true'));
+  if (draft) await context.addInitScript(d => { if (!sessionStorage.getItem('cn-draft')) sessionStorage.setItem('cn-draft', d); }, JSON.stringify(draft));
+  context.setDefaultTimeout(8000);
   const page = await context.newPage(), problems = [], hosts = new Set();
   page.on('pageerror', e => problems.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') problems.push(m.text()); });
@@ -67,8 +71,8 @@ test('uses the bundled fonts', async () => {
   await context.close();
 });
 
-for (const width of [340, 390, 1360]) test(`nothing sticks out sideways at ${width}px`, async () => {
-  const {context, page} = await open({width, height: 850});
+for (const full of [false, true]) for (const width of [340, 390, 1360]) test(`nothing sticks out sideways at ${width}px, ${full ? 'full' : 'simple'} view`, async () => {
+  const {context, page} = await open({width, height: 850}, {full});
   for (const tab of ['dressing', 'library', 'note']) {
     await page.click(`nav a[href="#${tab}"]`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, tab);
@@ -77,7 +81,7 @@ for (const width of [340, 390, 1360]) test(`nothing sticks out sideways at ${wid
 });
 
 test('copies formatted text and plain text', async () => {
-  const {context, page} = await open();
+  const {context, page} = await open(undefined, {full: true});
   await copy(page);
   const c = await page.evaluate(async () => {
     const [i] = await navigator.clipboard.read(), o = {};
@@ -121,7 +125,7 @@ test('keeps several wounds apart and carries iodine caution to the next one', as
 });
 
 for (const width of [340, 390, 800, 1366]) test(`left bar leads to any question at ${width}px`, async () => {
-  const {context, page, problems} = await open({width, height: 780});
+  const {context, page, problems} = await open({width, height: 780}, {full: true});
   const top = k => page.$eval(`#form [data-f="${k}"]`, e => Math.round(e.getBoundingClientRect().top));
   await page.click('#jump .gh:has-text("RENAL")');
   await page.waitForSelector('#jump .cur [data-go=bow]');
@@ -141,9 +145,76 @@ for (const width of [340, 390, 800, 1366]) test(`left bar leads to any question 
 });
 
 test('keeps a saved combination on this device', async () => {
-  const {context, page} = await open();
+  const {context, page} = await open(undefined, {full: true});
   await page.fill('#pname', 'Test'); await page.click('#psave');
   await page.reload();
   assert.match(await page.innerText('#presets'), /Test/);
+  await context.close();
+});
+
+// Simple view: one card for each system, checked one by one.
+const card = h => `#form .sec[data-n="base"][data-h="${h}"]`;
+const change = async (page, h, k, o) => {
+  if (!await page.isVisible(`${card(h)} [data-f="${k}"]`)) {
+    if (!await page.isVisible(`${card(h)} [data-ch="${k}"]`)) await page.click(`${card(h)} [data-more]`);
+    await page.click(`${card(h)} [data-ch="${k}"]`);
+  }
+  await page.click(`${card(h)} [data-f="${k}"] [data-o="${o}"]`);
+};
+async function checkAll(page) {
+  for (let left = await page.locator('#form .okb:visible').count(); left; left--) await page.locator('#form .okb:visible').first().click();
+}
+
+test('simple view copies only after every card is checked, and leaves normal findings out', async () => {
+  const {context, page, problems} = await open();
+  assert.ok(await page.isVisible('body.simple'));
+  await page.evaluate(() => navigator.clipboard.writeText('nothing yet'));
+  assert.equal(await page.locator('#bar [data-copy]').count(), 0);
+  if (await page.isVisible('#chkok')) await page.click('#chkok');
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'nothing yet');
+  await checkAll(page);
+  await page.click('#bar [data-copy]');
+  await page.waitForFunction(async () => (await navigator.clipboard.readText()).includes('CNS:'));
+  const text = await note(page);
+  assert.match(text, /CVS\/RESP: Nil issues noted\./);
+  assert.match(text, /Conx 2/); assert.match(text, /D\+I/);
+  assert.match(text, /Weekly weight on Thu on Service scale/);
+  assert.doesNotMatch(text, /Nil SOB|Nil chest pain|Nil nausea|Nil urinary|Denied pain|Nil recent falls/);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('simple view writes a changed answer and drops defaults that no longer fit', async () => {
+  const {context, page, problems} = await open();
+  await change(page, 'CVS/RESP', 'sob', 'Mild SOBOE');
+  assert.match(await note(page), /Mild SOBOE/);
+  assert.doesNotMatch(await note(page), /Nil issues noted/);
+  await change(page, 'MOB', 'aid', 'with hoist');
+  assert.match(await note(page), /MOB: With hoist\./);
+  await change(page, 'MOB', 'mob', 'Assist x 2');
+  assert.doesNotMatch(await note(page), /Shower indep|Indep with meal prep/);
+  await change(page, 'SOCIAL', 'dct', 'Discharge today');
+  assert.match(await note(page), /Suggested pt to see GP in one week/);
+  assert.doesNotMatch(await note(page), /Weekly weight/);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('a draft from the previous version keeps its answers', async () => {
+  const base = {visit: ["RN HV completed at pt's home"], obs: 'BP 165/95', app: 'Reduced appetite'};
+  const {context, page, problems} = await open(undefined, {draft: {ver: 17, mods: ['dm', 'wound'], v: {base, dm: {bgl: '7.2', when: 'Fasting'}, wound: {type: 'Skin tear', loc: 'L lower leg'}}, d: {depth: 'Shallow', perfusion: 'Not assessed'}, edit: null}});
+  const text = await note(page);
+  for (const x of [/BP 165\/95/, /Poor appetite/, /BGL 7\.2/, /Skin tear to L lower leg/]) assert.match(text, x);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+for (const width of [340, 390]) test(`simple view has buttons big enough to tap at ${width}px`, async () => {
+  const {context, page} = await open({width, height: 780});
+  const small = () => page.$$eval('#form button, #bar button, #mods button', a => a.filter(b => b.offsetWidth && b.offsetHeight < 44).map(b => b.innerText));
+  assert.deepEqual(await small(), []);
+  await page.click(`${card('GIT/RENAL')} [data-ch="app"]`);
+  assert.deepEqual(await small(), []);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
   await context.close();
 });

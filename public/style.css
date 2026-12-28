@@ -80,6 +80,30 @@ fieldset legend{float:left;width:100%}fieldset legend+*{clear:both}
 .hit{animation:hit 1.8s ease-out}@keyframes hit{0%,45%{box-shadow:0 0 0 5px var(--sun);background:var(--tint)}100%{box-shadow:0 0 0 5px transparent}}
 @media(prefers-reduced-motion:reduce){.hit{animation:none;outline:3px solid var(--sun)}}
 #form fieldset{scroll-margin-top:12px;border-radius:8px}
+/* simple view: one small card for each system, with the usual answers already in place */
+.simple #flow,.simple #dfb,.simple #savebox,.simple #miss{display:none}
+.simple .main{display:flex;flex-direction:column}.simple #addons{order:5;margin-top:10px}.simple #mods button{min-height:0;flex-direction:row;align-items:center;gap:8px;font-size:15px}.simple #mods svg{width:24px;height:24px;flex:none}
+#intro{display:none}.simple #intro{display:block;margin-bottom:14px}#intro p{margin:0}
+#prog{height:10px;border-radius:9px;background:var(--line);margin:10px 0 4px;overflow:hidden}#prog i{display:block;height:100%;background:var(--sun);transition:width .3s}
+#mode{margin:16px 0 20px;width:100%;text-align:center;order:6}
+.simple .sec{margin-bottom:12px;padding-bottom:14px}.simple .sec h3 button,.simple .sec h3 em{display:none}.simple .sec h3{font-size:20px;padding-block:8px}.simple .sec h3 .z{display:inline;margin-left:8px;font-size:15px}.simple [data-dress]{width:100%;background:none;border:2px solid var(--act);color:var(--act);text-align:center;font-size:16px}
+.simple #jump:not(.open) #nmap:not(.found) .ng:not(.add) .ni{display:none!important}
+@media(max-width:480px){.simple .fs .opts button{padding-inline:9px;font-size:15px}}.simple .fs .opts:not(.xs) button[aria-pressed=true]{padding-right:30px}.simple .hit{animation:none}
+.ask{margin:12px 0 10px;padding:0;list-style:none;font-size:16px;line-height:1.4}.ask li{display:flex;gap:8px;margin:5px 0}.ask b{flex:none;height:24px;padding:0 8px;border-radius:7px;background:var(--deep);color:#fff;font-size:14px;line-height:24px}
+.sum{display:flex;flex-wrap:wrap;gap:8px}
+.sum button{min-height:46px;padding:6px 11px;border-radius:12px;font-size:16px;overflow-wrap:anywhere}.sum .z{display:block;margin:0 0 1px;font-size:13px;line-height:1.2}
+.sum .def{border:2px dashed var(--act);background:var(--tint)}.sum .has{border-color:var(--act)}
+.sum .none{border-color:transparent;background:none;color:var(--mut);padding:6px 8px;min-height:44px;font-size:15px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+.sum .quiet{border-style:dotted}.simple #addwound,.simple [data-addw]{width:100%;text-align:center;font-weight:800;border:2px solid var(--act);color:var(--act)}
+.sum .more{text-align:left;text-decoration:none;line-height:1.45}
+.sum .def .z::after,.sum .has .z::after{content:' ▾'}.sum .vit{flex-basis:100%;margin:6px 0 -4px;font-size:15px;color:var(--mut)}.simple .fs{scroll-margin:12px 0 110px}
+.sum [aria-expanded=true]{outline:3px solid var(--sun);outline-offset:1px}
+.simple .fs fieldset{display:none}.simple .fs.open{margin-top:12px;border-radius:14px;background:var(--tint);padding:0 12px 12px}.simple .fs fieldset.on{display:block;padding:12px 0}.simple .fs fieldset.on+fieldset{border-top:0}
+.simple .fs .shut{display:none}.simple .fs.open .shut{display:block;width:100%;text-align:center}
+.okb{width:100%;margin-top:12px;text-align:center;font-size:18px;font-weight:800;min-height:54px}
+.re{display:none}.simple .sec.done{padding:0;scroll-margin-top:12px}.simple .sec.done>*{display:none}.simple .sec.done>.re{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:0;padding:10px 12px;min-height:54px;font-size:15px;font-weight:500}
+.re b{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--act);color:var(--on);font-size:14px}.re span{flex:1}.re strong{display:block;font-size:16px}.re u{flex:none;color:var(--act);font-weight:700}
+@media(max-width:999px){.simple header{padding-top:14px}.simple header p{margin-bottom:14px;font-size:15px}.simple header h1{font-size:25px;margin-bottom:2px}.simple #street{display:none}}
 /* the whole list: opened on a phone, always shown on a wide screen */
 #jump.open{position:fixed;inset:0;z-index:20;height:100dvh;border:0;border-radius:0;padding:0 14px 30px}
 #jump.open #nopen{display:none}#jump.open #nfind{display:flex;gap:8px;position:sticky;top:0;z-index:2;background:var(--card);padding:12px 0}#jump.open #nclose{display:grid;place-items:center;flex:none;width:76px;min-height:48px;border:2px solid var(--line);font-weight:700;color:var(--ink)}
@@ -101,7 +125,7 @@ fieldset legend{float:left;width:100%}fieldset legend+*{clear:both}
 .dd summary::-webkit-details-marker{display:none}
 .dd summary::after{content:"";position:absolute;right:18px;top:21px;width:10px;height:10px;border:solid var(--act);border-width:0 3px 3px 0;transform:rotate(45deg)}.dd[open] summary::after{transform:rotate(225deg);top:26px}
 .dd .sel{color:var(--mut);font-size:15px}.dd .sel.on{color:var(--act);font-weight:700}.dd>div{padding:0 15px 6px}
-.sec[data-h=OBS]{padding:0 0 0}.sec[data-h=OBS] .dd{border:0;margin:0}.sec[data-h=OBS] summary{padding-left:18px;min-height:62px}
+
 .cnt{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);gap:8px;margin-bottom:12px;align-items:end}.cnt .s{display:block;margin:0 0 3px}
 /* the note */
 .card{background:var(--card);border-radius:20px;padding:18px}
