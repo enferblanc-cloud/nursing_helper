@@ -1,13 +1,13 @@
 :root{color-scheme:light dark;--bg:light-dark(#fbeee4,#10132a);--card:light-dark(#fff,#1a1f3a);--ink:light-dark(#1b2145,#eef0fb);--mut:light-dark(#565d7d,#b0b6d4);--line:light-dark(#d9dcea,#3b4470);--deep:light-dark(#2a3570,#232c5c);--act:light-dark(#2a3570,#b3bdff);--on:light-dark(#fff,#151b40);--tint:light-dark(#e9ebf7,#262e52);--sun:#ffb65c;--sunink:#33200a;--red:light-dark(#a3181b,#ffb4ab);--redbg:light-dark(#ffe6e2,#4b1c1c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Red Hat Text","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Nunito","Chiron GoRound TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
 .in{max-width:1320px;margin:auto}
-h1,h2,h3,.rn,.fl b{font-family:"Red Hat Display","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
-header{background:var(--deep);color:#fff;position:relative;overflow:hidden;padding:30px max(4vw,16px) 0}
+h1,h2,h3,.rn,.fl b{font-family:"Nunito","Chiron GoRound TC","PingFang TC","Microsoft JhengHei",sans-serif}
+header{background:var(--deep);color:#fff;position:relative;overflow:hidden;padding:14px max(4vw,16px) 0}
 header .in{position:relative;z-index:1}
 #street{position:absolute;right:0;bottom:0;height:100%;width:auto;max-width:none}
-h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;margin:0;font-weight:900}
+h1{font-size:28px;line-height:1.1;margin:0 0 12px;font-weight:800}
 header p{margin:10px 0 24px;font-size:17px;color:#dde1f5;max-width:32em}
 nav{display:flex;gap:6px}
 nav a{display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none;padding:12px 18px;border-radius:14px 14px 0 0;font-weight:700;font-size:17px;min-height:50px;background:#1e2756}
@@ -30,7 +30,7 @@ input,textarea,select{border:2px solid var(--line);background:var(--card);border
 input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
 /* option tiles: English on top, Chinese below, in even columns */
 .opts{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--w,150px)),1fr))}
-.opts.xs{--w:62px}.opts.num{--w:46px}.opts.opts:has(.dot){--w:172px}:is([data-f=nur],[data-f=ho]) .opts.opts{--w:250px}[data-f=dcf] .opts.opts{--w:180px}#skip{margin:10px 0 0;font-size:15px}.opts.sm{--w:140px}.opts.md{--w:215px}.opts.lg{--w:270px}
+.opts.xs{--w:62px}.opts.num{--w:46px}.opts.opts:has(.dot){--w:172px}:is([data-f=nur],[data-f=ho]) .opts.opts{--w:250px}#skip{margin:10px 0 0;font-size:15px}.opts.sm{--w:140px}.opts.md{--w:215px}.opts.lg{--w:270px}
 .opts button{position:relative;min-height:60px}.opts .z{display:block;margin:2px 0 0}
 .opts.xs button{text-align:center;min-height:50px;padding-inline:6px}
 .opts button[aria-pressed=true]:not(.xs *)::after,#mods button[aria-pressed=true]::after{content:"";position:absolute;right:11px;top:11px;width:6px;height:11px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(42deg)}
@@ -73,7 +73,7 @@ fieldset legend{float:left;width:100%}fieldset legend+*{clear:both}
 #jump .ni{display:none;padding:2px 0 8px}#jump .cur .ni{display:block}
 #jump .ni button{position:relative;justify-content:center;min-height:44px;padding:9px 0 5px;font-size:12px;letter-spacing:-.1px;font-weight:600;color:var(--ink);text-align:center;overflow-wrap:normal}
 #jump .ni button+button{border-top:1px solid var(--line);border-radius:0}
-#jump .ni .has::before{content:"\2713";position:absolute;right:3px;top:1px;font-size:11px;font-weight:900;color:var(--act)}
+#jump .ni .has::before{content:"\2713";position:absolute;right:3px;top:1px;font-size:11px;font-weight:800;color:var(--act)}
 #jump .ni .def::before{content:"";position:absolute;right:4px;top:4px;width:8px;height:8px;border:1.5px dashed var(--act);border-radius:3px}
 #jump #nopen{flex-direction:column;justify-content:center;gap:2px;min-height:54px;margin-bottom:6px;padding:5px 2px;background:var(--sun);color:var(--sunink);font-size:13px;font-weight:800;text-align:center}#nopen svg{width:21px;height:21px}
 #nfind,#jump #nclose,#jump .add{display:none}#nq{width:100%;min-height:48px}
@@ -114,10 +114,10 @@ fieldset legend{float:left;width:100%}fieldset legend+*{clear:both}
 #jump.open .ni button{border:2px solid var(--line);border-radius:10px;min-height:48px;padding:6px 10px;font-size:15px;justify-content:flex-start;text-align:left}
 #jump .ni .z{display:none}#jump.open .ni .z{display:block;margin:1px 0 0;font-size:13px}#nmap.found .ni button{align-items:center}
 .sec{background:var(--card);border-radius:20px;margin:0 0 20px;padding:0 18px 10px;scroll-margin-top:12px;overflow:clip}
-.sec h3{display:flex;align-items:center;gap:13px;margin:0 -18px;padding:14px 18px;background:var(--tint);font-size:25px;font-weight:900;line-height:1.1}
+.sec h3{display:flex;align-items:center;gap:13px;margin:0 -18px;padding:14px 18px;background:var(--tint);font-size:25px;font-weight:800;line-height:1.1}
 .sec h3 svg{width:46px;height:46px;padding:10px;border-radius:13px;background:var(--deep);color:#fff}
-.sec h3 .z{display:block;margin:4px 0 0;font:500 15px/1.3 "Red Hat Text","Noto Sans TC",sans-serif}
-.sec h3 em{margin-left:auto;font:700 14px/1.2 "Red Hat Text","Noto Sans TC",sans-serif;color:var(--mut);white-space:nowrap}
+.sec h3 .z{display:block;margin:4px 0 0;font:500 15px/1.3 "Nunito","Chiron GoRound TC",sans-serif}
+.sec h3 em{margin-left:auto;font:700 14px/1.2 "Nunito","Chiron GoRound TC",sans-serif;color:var(--mut);white-space:nowrap}
 .sec h3 em.ok{color:var(--act)}
 .sec p .go{width:100%;text-align:center;margin-bottom:8px}
 .dd{border:2px solid var(--line);border-radius:14px;margin:16px 0}
@@ -146,7 +146,7 @@ ul{margin:4px 0;padding-left:20px}li{margin:4px 0}
 /* default answers waiting for a check */
 fieldset.df button[aria-pressed=true]{background:var(--tint);color:var(--ink);border:2px dashed var(--act)}fieldset.df button[aria-pressed=true] .z{color:var(--mut)}
 fieldset.df legend::after{content:"預設";white-space:nowrap;display:inline-block;margin-left:8px;border-radius:7px;background:var(--sun);color:var(--sunink);font-size:13px;font-weight:700;padding:2px 8px}
-.sec h3 em[hidden],.sec h3 button[hidden]{display:none}.sec h3 button{margin-left:auto;flex:none;background:var(--sun);color:var(--sunink);border-color:var(--sun);font:700 15px/1.2 "Red Hat Text","Noto Sans TC",sans-serif;padding:8px 12px;min-height:46px}
+.sec h3 em[hidden],.sec h3 button[hidden]{display:none}.sec h3 button{margin-left:auto;flex:none;background:var(--sun);color:var(--sunink);border-color:var(--sun);font:700 15px/1.2 "Nunito","Chiron GoRound TC",sans-serif;padding:8px 12px;min-height:46px}
 #dfb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:26px 0 20px;padding:14px 18px;border-radius:20px;background:var(--card)}#dfb p{margin:0;flex:1 1 260px}.dfk{border:2px dashed var(--act);border-radius:7px;padding:0 6px;background:var(--tint)}
 #chk{border:2px dashed var(--act);border-radius:14px;padding:12px 14px;margin:0 0 12px;background:var(--tint);font-size:15px}#chk p{margin:0 0 10px}#chk button{width:100%;text-align:center}
 /* dressing result */
@@ -182,4 +182,42 @@ a{color:var(--act)}
 #jump .ni,#jump .cur .ni{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 4px;padding:0 0 8px 6px}
 #jump .ni button,#jump .ni button+button{border:0;border-radius:7px;min-height:32px;padding:3px 14px 3px 5px;font-size:13.5px;justify-content:flex-start;text-align:left}#jump button:hover{background:var(--tint)}#jump .cur .gh:hover{background:var(--deep)}
 #jump .add{display:block}}
-.beta{margin:0;padding:10px max(4vw,16px);background:#ffb65c;color:#33200a;font-weight:500;font-size:16px;line-height:1.45;text-align:center}.beta b{margin-right:8px;font-weight:900}
+.beta{margin:0;padding:6px max(4vw,16px);background:#ffb65c;color:#33200a;font-weight:600;font-size:15px;line-height:1.4;text-align:center}.beta b{margin-right:8px;font-weight:800}
+
+/* header scene: rolling hills behind the title, the street on the right */
+header{background:radial-gradient(42% 74px at 20% 100%,#3a478a 98%,transparent) no-repeat,radial-gradient(46% 52px at 58% 100%,#323e7d 98%,transparent) no-repeat,var(--deep)}
+@media(min-width:1000px){header{padding-top:26px}h1{font-size:34px;margin-bottom:18px}}
+/* calmer look: softer corners and lines, one strong button at a time */
+html:has(body.simple){scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html:has(body.simple){scroll-behavior:auto}}
+button,input,textarea,select{border-width:1.5px;border-radius:16px}
+.card,.sheet,.sec,#dform{border-radius:26px}.sheet>h2{font-size:21px;padding:13px 20px}
+.opts button{border-radius:18px}#out{border-radius:18px}
+.simple .sec h3{background:none;font-size:21px;padding:16px 18px 2px}.simple .sec h3 svg{width:38px;height:38px;padding:8px;border-radius:50%}
+.simple .sum{margin-top:12px}
+.sum button{border-radius:22px;padding:9px 15px;font-weight:600}.sum .def{border:0;background:var(--tint)}.sum .has{border:2px solid var(--act);background:var(--card)}
+.sum .z{display:inline;margin:0 6px 0 0;font-size:14px}
+.sum .quiet{border:0;background:none;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--mut)}
+.sum .none{text-decoration:none;border-radius:22px;padding:9px 10px}
+.simple .fs.open{border-radius:20px;padding:2px 16px 14px}
+.simple .sec .okb{border-radius:27px;background:none;border-color:var(--line);color:var(--act);font-weight:700}
+.simple .sec.next .okb{background:var(--sun);border-color:var(--sun);color:var(--sunink);font-weight:800}
+.simple .sec.next{box-shadow:0 0 0 2px var(--sun)}
+.simple .sec.done{background:none;box-shadow:inset 0 0 0 1.5px var(--line)}
+#key{margin:8px 0 0}.kq{display:inline-block;border-radius:12px;box-shadow:inset 0 0 0 1.5px var(--line);padding:0 9px;margin-right:4px}
+.bar button,#copy,#chk button,.go{border-radius:27px}
+.more1{display:none!important}:is(.sols,#dres)>button[aria-pressed=true]>.more1{display:block!important}
+:is(.sols,#dres)>button{border-radius:20px;padding:12px 16px;font-size:16px}
+footer details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--act)}
+@media(max-width:999px){.simple header,header{padding-top:12px}.simple header h1,header h1{font-size:24px;line-height:34px;margin:0 0 42px}.simple #street,#street{display:block;height:92px;bottom:50px;right:-6px}#street>circle:first-child{display:block}
+header{background:linear-gradient(#1e2756,#1e2756) bottom/100% 50px no-repeat,radial-gradient(75% 60px at 22% calc(100% - 38px),#3a478a 98%,transparent) no-repeat,var(--deep)}}
+@media(max-width:480px){.sum{gap:7px 6px}.sum button{padding:7px 13px;border-radius:18px}.sum .z{display:block;margin:0 0 1px;font-size:13px}.sum .none{padding-inline:9px}.write .sec{border-radius:22px;padding-inline:14px}.simple .sec h3{margin-inline:-14px;padding:14px 14px 2px}.beta{font-size:14px}}
+#chk{border:0;background:none;padding:0;margin:12px 0 0;display:flex;align-items:center;gap:10px}#chk p{flex:1;margin:0}#chk button.go{width:auto;flex:none;background:none;border-color:var(--act);color:var(--act)}.bar button{padding-inline:8px}
+/* language */
+#lang{display:inline-flex;gap:2px;padding:3px;border-radius:16px;background:#1e2756b3}
+#lang button{min-height:44px;min-width:58px;padding:4px 14px;border:0;border-radius:13px;background:none;color:#fff;text-align:center;font-size:15px}#lang button[aria-pressed=true]{background:#fff;color:#1e2756}
+@media(min-width:1000px){header .in{display:flex;flex-wrap:wrap;align-items:center;gap:0 22px}header .in h1{margin:0}header .in nav{flex-basis:100%;margin-top:18px}}
+@media(max-width:999px){.simple header h1,header h1{margin-bottom:4px}#lang{margin-bottom:10px}}
+:lang(en) fieldset.df legend::after{content:"default"}
+:lang(en) .dup,:lang(en) #jump .ni .z:empty,:lang(en) .z:empty{display:none}
+@media(max-width:480px){:lang(en) nav a{font-size:15px}.simple:lang(en) header h1,:lang(en) header h1{font-size:21px}:lang(en) #dflow li{padding:0 1px;font-size:11px;line-height:1.2;overflow-wrap:anywhere}:lang(en) #dflow b{font-size:11.5px;letter-spacing:-.02em}}
+.auto .re{opacity:1}.auto .re u{display:none}

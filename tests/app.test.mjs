@@ -48,8 +48,7 @@ async function open(viewport = {width: 390, height: 844}, {full = false, draft} 
 const note = page => page.$eval('#out', e => e.textContent);
 const pick = (page, k, o) => page.click(`#dform [data-k="${k}"][data-o="${o}"]`);
 async function copy(page) {
-  // While default answers are unconfirmed, the confirm-and-copy button replaces the copy button.
-  await page.click(await page.isVisible('#chkok') ? '#chkok' : '#copy');
+  await page.click('#copy');
   await page.waitForSelector('#toast:not([hidden])');
 }
 
@@ -67,7 +66,7 @@ test('stays private: noindex, own files only, no script or policy errors', async
 test('uses the bundled fonts', async () => {
   const {context, page} = await open();
   const loaded = await page.evaluate(() => [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/["']/g, '')));
-  for (const f of ['Red Hat Display', 'Red Hat Text', 'Noto Sans TC']) assert.ok(loaded.includes(f), f);
+  for (const f of ['Nunito', 'Chiron GoRound TC']) assert.ok(loaded.includes(f), f);
   await context.close();
 });
 
@@ -97,7 +96,7 @@ test('copies formatted text and plain text', async () => {
 test('writes the picked dressing into SKIN and keeps it after a reload', async () => {
   const {context, page} = await open();
   await page.click('nav a[href="#dressing"]');
-  for (const [k, o] of [['type', 'Pressure injury'], ['tissue', 'Slough'], ['exudate', 'High'], ['infection', 'Local signs']]) await pick(page, k, o);
+  for (const [k, o] of [['type', 'Pressure injury'], ['tissue', 'Slough'], ['exudate', 'High'], ['infection', 'Local signs'], ['depth', 'Shallow']]) await pick(page, k, o);
   await page.click('#prim-flforte'); await page.click('#out-super'); await page.click('#use');
   const text = await note(page);
   assert.match(text, /Primary dressing: Flaminal Forte/);
@@ -109,7 +108,7 @@ test('writes the picked dressing into SKIN and keeps it after a reload', async (
 
 test('keeps several wounds apart and carries iodine caution to the next one', async () => {
   const {context, page} = await open();
-  const fill = async type => { for (const [k, o] of [['type', type], ['tissue', 'Granulating'], ['exudate', 'Low'], ['infection', 'Local signs']]) await pick(page, k, o); };
+  const fill = async type => { for (const [k, o] of [['type', type], ['tissue', 'Granulating'], ['exudate', 'Low'], ['infection', 'Local signs'], ['depth', 'Shallow']]) await pick(page, k, o); };
   await page.click('nav a[href="#dressing"]');
   await fill('Pressure injury'); await pick(page, 'flags', 'Iodine caution');
   await page.click('#prim-silver'); await page.click('#use');
@@ -165,16 +164,16 @@ async function checkAll(page) {
   for (let left = await page.locator('#form .okb:visible').count(); left; left--) await page.locator('#form .okb:visible').first().click();
 }
 
-test('simple view copies only after every card is checked, and leaves normal findings out', async () => {
+test('simple view copies at any time, says what is unchecked, and leaves normal findings out', async () => {
   const {context, page, problems} = await open();
   assert.ok(await page.isVisible('body.simple'));
   await page.evaluate(() => navigator.clipboard.writeText('nothing yet'));
-  assert.equal(await page.locator('#bar [data-copy]').count(), 0);
-  if (await page.isVisible('#chkok')) await page.click('#chkok');
-  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'nothing yet');
-  await checkAll(page);
   await page.click('#bar [data-copy]');
   await page.waitForFunction(async () => (await navigator.clipboard.readText()).includes('CNS:'));
+  assert.match(await page.innerText('#toast'), /10 段還沒檢查/);
+  await checkAll(page);
+  await page.click('#copy');
+  assert.doesNotMatch(await page.innerText('#toast'), /還沒檢查/);
   const text = await note(page);
   assert.match(text, /CVS\/RESP: Nil issues noted\./);
   assert.match(text, /Conx 2/); assert.match(text, /D\+I/);
@@ -216,5 +215,237 @@ for (const width of [340, 390]) test(`simple view has buttons big enough to tap 
   await page.click(`${card('GIT/RENAL')} [data-ch="app"]`);
   assert.deepEqual(await small(), []);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+  await context.close();
+});
+
+test('changes that clash with an independent answer reopen its card', async () => {
+  const {context, page, problems} = await open();
+  for (const h of ['', 'CNS', 'CVS/RESP', 'GIT/RENAL', 'MED']) await page.click(`${card(h)} .okb`);
+  await change(page, 'MOB', 'mob', 'Bed bound');
+  assert.doesNotMatch(await note(page), /Indep with meal prep|Shower indep/);
+  assert.ok(await page.isVisible(`${card('GIT/RENAL')} .okb`));
+  await change(page, 'GIT/RENAL', 'meal', 'Indep with meal prep');
+  await page.click(`${card('GIT/RENAL')} .okb`);
+  assert.match(await note(page), /Indep with meal prep/);
+  await page.click(`${card('CNS')} [data-re]`);
+  await change(page, 'CNS', 'cns', 'Confused');
+  assert.doesNotMatch(await note(page), /indep with med/i);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('an added section counts as unchecked until it is done, and clearing starts again', async () => {
+  const {context, page} = await open();
+  await page.click('#t-wound');
+  for (const h of ['', 'CNS', 'CVS/RESP', 'GIT/RENAL', 'MED', 'MOB', 'SKIN', 'SOCIAL', 'PATH', 'PLAN']) await page.click(`${card(h)} .okb`);
+  assert.match(await page.innerText('#chkl'), /還有 1 段沒檢查/);
+  assert.ok(await page.isVisible('#copy'));
+  await page.click('#form [data-n="wound"] .okb');
+  assert.ok(await page.isVisible('#bar [data-copy]'));
+  await page.click('#bar [data-copy]');
+  await page.click('#bar [data-clear]');
+  assert.ok(await page.isVisible('#bar [data-next]'));
+  await context.close();
+});
+
+test('warns about readings outside the usual range', async () => {
+  const {context, page} = await open(undefined, {full: true});
+  const alerts = () => page.innerText('#alerts');
+  await page.fill('#n-base-spo2', '97'); await page.fill('#n-base-temp', '36.8'); await page.fill('#n-base-hr', '72');
+  await page.fill('#n-base-bp-0', '130'); await page.fill('#n-base-bp-1', '80');
+  assert.equal(await alerts(), '');
+  await page.fill('#n-base-spo2', '78');
+  assert.match(await alerts(), /SpO2 78%.*000/);
+  await page.fill('#n-base-spo2', '97'); await page.fill('#n-base-temp', '39.8');
+  assert.match(await alerts(), /T 39\.8/);
+  await page.fill('#n-base-temp', '36.8'); await page.fill('#n-base-bp-0', '70');
+  assert.match(await alerts(), /BP 上壓 70/); assert.match(await alerts(), /上壓要比下壓高/);
+  await context.close();
+});
+
+test('selector asks depth and heel, flags a dressing that no longer fits and keeps typed text', async () => {
+  const {context, page, problems} = await open();
+  await page.click('nav a[href="#dressing"]');
+  for (const [k, o] of [['type', 'Pressure injury'], ['tissue', 'Dry eschar'], ['exudate', 'None'], ['infection', 'No signs'], ['perfusion', 'Confirmed adequate']]) await pick(page, k, o);
+  assert.match(await page.innerText('#dres'), /還需要選/);
+  await pick(page, 'depth', 'Shallow'); assert.match(await page.innerText('#dres'), /足跟/);
+  await pick(page, 'heel', 'Yes'); assert.ok(await page.isVisible('#prim-dry')); assert.equal(await page.locator('#prim-hydrogel').count(), 0);
+  await pick(page, 'heel', 'No'); assert.ok(await page.isVisible('#prim-hydrogel'));
+  await pick(page, 'tissue', 'Slough'); await pick(page, 'exudate', 'Low');
+  assert.equal(await page.isVisible('#dform [data-f="heel"]'), false);
+  await page.click('#prim-hydrocolloid'); await page.click('#use');
+  assert.equal(await page.innerText('#alerts'), '');
+  await page.click('nav a[href="#dressing"]'); await pick(page, 'infection', 'Local signs'); await page.click('#use');
+  if (!await page.isVisible('#form [data-n="wound"] [data-ch="inf"]')) await page.click('#form [data-n="wound"] [data-more]');
+  await page.click('#form [data-n="wound"] [data-ch="inf"]'); await page.click('#form [data-n="wound"] [data-o="Purulent discharge"]');
+  assert.match(await page.innerText('#alerts'), /Hydrocolloid 可能不適合/);
+  await page.click('#out'); await page.keyboard.press('Control+End'); await page.keyboard.type(' typed by hand');
+  await page.click('nav a[href="#dressing"]'); await page.click('#prim-silver'); await page.click('#use');
+  assert.match(await note(page), /typed by hand/);
+  await page.click('#regen'); assert.match(await note(page), /Silver dressing/);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('asks the browser not to translate, spell-check online or remember what is typed', async () => {
+  const {context, page} = await open(undefined, {full: true});
+  await page.click('#t-wound');
+  assert.equal(await page.getAttribute('html', 'translate'), 'no');
+  assert.equal(await page.$eval('#out', e => e.spellcheck), false);
+  assert.deepEqual(await page.$$eval('input:not([type=date]):not([type=time]), textarea', a => a.filter(e => e.autocomplete !== 'off' || e.spellcheck).map(e => e.id)), []);
+  await context.close();
+});
+
+test('sentences do not start with Pt unless it would be unclear', async () => {
+  const {context, page, problems} = await open(undefined, {full: true, draft: {ver: 21, mods: ['falls'], v: {base: {cns: ['Engaged well in conversation'], who: 'Pt', took: 'Pt did not take med', mob: 'Indep', home: 'Home with family', appt: 'cardiology', nlang: 'Cantonese', ncom: ['Requires interpreter', 'Pt can communicate in simple English']}, falls: {h: 'Fall reported', up: 'Pt unable to get up'}}, d: {}, edit: null}});
+  const text = await note(page);
+  for (const x of [/CNS: Engaged well/, /MED: Indep with med\. Pt did not take med/, /MOB: Indep/, /SOCIAL: Home with family\. Has cardiology appt/, /Requires interpreter\. Can communicate/, /Unable to get up/]) assert.match(text, x);
+  await page.click('#form [data-k="ncom"][data-o="Family assists in interpretation"]');
+  assert.match(await note(page), /Pt can communicate in simple English/);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+// The page in English: nothing Chinese may be left on it, apart from the language button itself.
+const chinese = page => page.evaluate(async () => {
+  await 0; await 0;
+  const han = /[\u3400-\u9fff]/, left = [], skip = '#lang,script,style';
+  const walk = document.createTreeWalker(document.body, 4);
+  for (let n; (n = walk.nextNode());) if (han.test(n.data) && !n.parentElement.closest(skip)) left.push(n.data.slice(0, 80));
+  for (const e of document.body.querySelectorAll('*')) {
+    if (e.closest(skip)) continue;
+    for (const a of ['placeholder', 'aria-label', 'data-ph', 'title']) if (han.test(e.getAttribute(a) || '')) left.push(a + ': ' + e.getAttribute(a));
+    for (const w of ['::before', '::after']) if (han.test(getComputedStyle(e, w).content)) left.push(e.className + w);
+  }
+  return left;
+});
+
+for (const full of [false, true]) test(`English: every question, alert, message and dressing result, ${full ? 'full' : 'simple'} view`, async () => {
+  const {context, page, problems} = await open(undefined, {full});
+  await page.click('#lang [lang=en]');
+  assert.equal(await page.title(), 'Community Nurse Helper');
+  assert.deepEqual(await chinese(page), []);
+  await page.evaluate(() => { for (const id of [...document.querySelectorAll('#mods button')].map(b => b.id)) document.getElementById(id).click(); });
+  assert.deepEqual(await chinese(page), []);
+  // Choose every answer in turn; look at the alerts, messages and lists each time.
+  const left = await page.evaluate(async () => {
+    const han = /[\u3400-\u9fff]/, out = new Set();
+    const look = async () => { await 0; await 0; for (const q of ['alerts', 'toast', 'miss', 'watch', 'skip', 'chk', 'progt']) { const t = document.getElementById(q).textContent; if (han.test(t)) out.add(t.slice(0, 200)); } };
+    const type = async (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); await look(); };
+    for (const [id, v] of [['n-base-hr', '150'], ['n-base-spo2', '80'], ['n-base-bgl', '3'], ['n-base-bgl', '20'], ['n-base-bp-0', '80'], ['n-base-bp-1', '90'], ['n-base-pbl-0', '210'], ['n-base-pbs-0', '80'], ['n-base-wt', '70'], ['n-base-wtp0', '75'], ['n-stoma-vol', '2500']]) await type(id, v);
+    for (const id of [...document.querySelectorAll('#form fieldset button[data-o]')].map(b => b.id)) { const b = document.getElementById(id); if (b) { b.click(); await look(); } }
+    return [...out];
+  });
+  assert.deepEqual(left, []);
+  assert.deepEqual(await chinese(page), []);
+  await page.evaluate(() => { location.hash = 'dressing'; });
+  await page.waitForSelector('#p-dressing:not([hidden])');
+  await page.evaluate(() => { for (const [k, o] of [['type', 'Skin tear'], ['tissue', 'Slough'], ['exudate', 'Moderate'], ['infection', 'Local signs'], ['depth', 'Shallow']]) { const b = document.querySelector(`#dform [data-k=${k}][data-o="${o}"]`); if (b.getAttribute('aria-pressed') !== 'true') b.click(); } });
+  await page.click('#dres [data-prim]');
+  assert.deepEqual(await chinese(page), []);
+  await page.evaluate(() => { location.hash = 'library'; });
+  await page.waitForSelector('#lib .card');
+  assert.deepEqual(await chinese(page), []);
+  await page.fill('#q', 'fragile skin');
+  assert.ok(await page.locator('#lib .card').count() > 0);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('English: every text in the dressing rules has a translation', async () => {
+  const read = f => readFile(new URL('../public/' + f, import.meta.url), 'utf8');
+  const EN = new Function(await read('en.js') + ';return EN')();
+  const texts = [...(await read('rules.js')).replace(/^\s*\/\/.*$/gm, '').matchAll(/'([^'\n]*[\u3400-\u9fff][^'\n]*)'/g)].map(m => m[1]);
+  assert.ok(texts.length > 150);
+  assert.deepEqual(texts.filter(t => !(t.trim() in EN)), []);
+  assert.deepEqual(Object.values(EN).filter(t => /[\u3400-\u9fff]/.test(t)), []);
+});
+
+test('English: same note, choice remembered, fits a phone, and Chinese comes back as it was', async () => {
+  const {context, page, problems} = await open(undefined, {full: false});
+  const look = () => page.evaluate(() => { const c = document.body.cloneNode(true); c.querySelectorAll('#lang,script').forEach(e => e.remove()); return c.innerHTML.replace(/ (style|class|hidden)="[^"]*"/g, ''); });
+  await page.evaluate(() => document.fonts.ready);
+  const before = await look(), text = await note(page);
+  await page.click('#lang [lang=en]');
+  assert.equal(await note(page), text);
+  assert.equal(await page.getAttribute('html', 'lang'), 'en');
+  await page.click('#lang [lang=zh-Hant]');
+  assert.equal(await look(), before);
+  await page.click('#lang [lang=en]');
+  for (const width of [340, 390, 1000]) {
+    await page.setViewportSize({width, height: 800});
+    for (const h of ['note', 'dressing', 'library']) {
+      await page.evaluate(h => { location.hash = h; }, h);
+      await page.waitForSelector('#p-' + h + ':not([hidden])');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), h + ' at ' + width);
+    }
+  }
+  assert.ok(await page.$$eval('#lang button', l => l.every(b => b.offsetHeight >= 44)));
+  await page.evaluate(() => { location.hash = 'note'; });
+  await page.reload();
+  assert.equal(await page.innerText('h1'), 'Community Nurse Helper');
+  assert.equal(await note(page), text);
+  await page.click('#lang [lang=zh-Hant]');
+  assert.equal(await page.innerText('h1'), '社區護理小幫手');
+  assert.equal(await note(page), text);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+for (const full of [false, true]) test(`discharge today leaves one line in PLAN and undoing it brings the plan back, ${full ? 'full' : 'simple'} view`, async () => {
+  const {context, page, problems} = await open(undefined, {full});
+  const tap = (k, o) => page.evaluate(([k, o]) => document.querySelector(`#form [data-n="base"] [data-k="${k}"][data-o="${o}"]`).click(), [k, o]);
+  const plan = async () => (await note(page)).split('PLAN\n')[1];
+  await tap('sw', 'SW to be ax');
+  const before = await note(page);
+  assert.match(await plan(), /SW to be ax[\s\S]*Weekly weight/);
+  await tap('dct', 'Discharge today');
+  assert.equal((await plan()).trim(), 'Discharge today.');
+  assert.match(await note(page), /SOCIAL:.*Discharge today\. Suggested pt to see GP in one week\./);
+  assert.match(await page.innerText('#skip'), /Weekly weight/);
+  if (!full) assert.ok(await page.locator('#form [data-h="PLAN"].done').count());
+  assert.doesNotMatch(await page.textContent('#chkl'), /Service scale/);
+  await page.reload();
+  assert.equal((await plan()).trim(), 'Discharge today.');
+  await tap('dct', 'Discharge today');
+  assert.equal(await note(page), before);
+  if (!full) assert.equal(await page.locator('#form [data-h="PLAN"].done').count(), 0);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('discharge: a draft that named the service opens with the short line', async () => {
+  const {context, page, problems} = await open(undefined, {full: true, draft: {ver: 21, mods: [], v: {base: {dct: 'Discharge today', dcf: 'rehab home program', wk: 'own scale', wday: 'Tue'}}, d: {}, edit: null}});
+  assert.equal((await note(page)).split('PLAN\n')[1].trim(), 'Discharge today.');
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('the left bar names every section in English capitals in the Chinese version', async () => {
+  const {context, page, problems} = await open({width: 340, height: 780}, {full: false});
+  await page.evaluate(() => { for (const id of [...document.querySelectorAll('#mods button')].map(b => b.id)) document.getElementById(id).click(); });
+  await page.evaluate(() => document.getElementById('addwound').click());
+  const names = await page.$$eval('#nmap .gh span:last-child', l => l.map(e => e.textContent));
+  assert.equal(names[0], 'VISIT');
+  assert.ok(names.includes('WOUND 1') && names.includes('WOUND 2') && names.includes('FALLS'));
+  assert.deepEqual(names.filter(n => !/^[A-Z0-9/ ]+$/.test(n)), []);
+  assert.equal(await page.$$eval('#nmap .gh', l => l.filter(e => e.scrollWidth > e.clientWidth).length), 0);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+for (const full of [false, true]) test(`blood taken has a typed drop-off, left out while empty, ${full ? 'full' : 'simple'} view`, async () => {
+  const {context, page, problems} = await open({width: 340, height: 780}, {full});
+  if (!full) await page.click('[data-h=PATH] [data-ch=bl]');
+  assert.equal(await page.isVisible('#n-base-bld'), false);
+  await page.click('#form [data-k=bl][data-o="Blood taken"]');
+  assert.match(await note(page), /PATH: Blood taken\.(\n|$)/);
+  await page.fill('#n-base-bld', '  ');
+  assert.match(await note(page), /PATH: Blood taken\.(\n|$)/);
+  await page.fill('#n-base-bld', 'pathology centre');
+  assert.match(await note(page), /PATH: Blood taken and dropped at pathology centre\.(\n|$)/);
+  await page.click('#form [data-k=bl][data-o="Unable to obtain blood"]');
+  assert.doesNotMatch(await note(page), /dropped/);
+  assert.deepEqual(problems, []);
   await context.close();
 });

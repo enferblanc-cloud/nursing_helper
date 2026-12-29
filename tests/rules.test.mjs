@@ -1,4 +1,4 @@
-// Goes through every combination of wound answers (about 3.9 million, 20-60 seconds) and checks that unsafe advice never appears.
+// Goes through every combination of wound answers (about 5 million, 20-60 seconds) and checks that unsafe advice never appears.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -12,12 +12,14 @@ const EXUDATE = ['None', 'Low', 'Moderate', 'High'];
 const INFECTION = ['No signs', 'Local signs', 'Spreading / systemic'];
 const DEPTH = ['Shallow', 'Cavity', 'Base not visible'];
 const PERFUSION = ['Not assessed', 'Confirmed adequate', 'Reduced'];
+// Asked only for dry eschar. undefined = not answered yet.
+const HEEL = ['Yes', 'No', undefined];
 const FLAGS = ['Fragile skin', 'Minor bleeding', 'Heavy bleeding', 'Iodine caution', 'Silicone allergy', 'Silver allergy', 'Flaminal allergy', 'Bone / tendon exposed', 'PHMB allergy'];
 
 function* wounds() {
   for (const type of TYPES) for (const tissue of TISSUE) for (const exudate of EXUDATE) for (const infection of INFECTION)
     for (const depth of DEPTH) for (const perfusion of PERFUSION) for (let m = 0; m < 1 << FLAGS.length; m++)
-      yield {type, tissue, exudate, infection, depth, perfusion, flags: FLAGS.filter((_, i) => m >> i & 1)};
+      for (const heel of tissue === 'Dry eschar' ? HEEL : [undefined]) yield {type, tissue, exudate, infection, depth, perfusion, heel, flags: FLAGS.filter((_, i) => m >> i & 1)};
 }
 
 // Each check returns true when the advice is wrong.
@@ -40,7 +42,13 @@ function problems(w, r) {
   no(p.includes('tulle') && (infected || w.depth !== 'Shallow' || w.exudate === 'None' || w.exudate === 'High' || /Slough|necrosis|eschar/.test(w.tissue)), 'paraffin gauze');
   no(p.includes('zinc'), 'zinc paste bandage is never suggested as a wound dressing');
   no(has('Silicone allergy') && (p.includes('silfoam') || p.includes('silcontact') || r.pick.some(q => q.out.cover.includes('silfoam'))), 'silicone allergy');
-  no(w.tissue === 'Dry eschar' && w.perfusion !== 'Confirmed adequate' && !has('Heavy bleeding') && !dryOnly, 'dry eschar not kept dry');
+  no(w.tissue === 'Dry eschar' && (w.perfusion !== 'Confirmed adequate' || w.type === 'Arterial ulcer' || w.type === 'Diabetic foot ulcer' || w.heel !== 'No') && !has('Heavy bleeding') && !dryOnly, 'dry eschar not kept dry');
+  no(w.tissue === 'Hypergranulation' && r.pick.some(x => ['film', 'hydrocolloid', 'hydrogel'].includes(x.id) || x.out.cover.includes('film')), 'occlusive or hydrating dressing on hypergranulation');
+  no((w.type === 'Arterial ulcer' || w.perfusion === 'Reduced') && (p.includes('film') || p.includes('hydrocolloid')), 'occlusive dressing on poor perfusion');
+  no(w.type === 'Surgical wound' && w.depth !== 'Shallow' && !r.stop.some(t => t.includes('000')), 'open deep surgical wound without 000');
+  no(w.type === 'Skin tear' && !r.tips.some(t => t.includes('黏合膠條')), 'skin tear without the adhesive strip reminder');
+  no(w.type !== 'Skin tear' && w.type !== 'Malignant wound' && w.tissue !== 'Closed incision' && !r.tips.some(t => t.includes('4 週')), 'no reminder to refer a wound that does not heal');
+  no(w.tissue === 'Dry eschar' && r.tips.some(t => t.includes('採傷口檢體')), 'advice to wash and swab dry eschar');
   no(w.infection === 'Spreading / systemic' && !r.stop.length, 'spreading infection without a warning');
   no(has('Heavy bleeding') && !r.stop.some(t => t.includes('000')), 'heavy bleeding without 000');
   no(!wet && (p.includes('fibre') || p.includes('alginate') && !has('Minor bleeding')), 'absorbent fibre on a dry wound');
@@ -62,7 +70,8 @@ function problems(w, r) {
     no(a.includes('sheet') && (infected || fragile), 'retention sheet on infected or fragile skin');
     no(a.includes('film') && (infected || fragile || wet), 'film as outer dressing');
     no(a.includes('crepe') && (w.perfusion === 'Reduced' || w.type === 'Arterial ulcer'), 'crepe on poor perfusion');
-    no(id === 'hydrogel' && (a.includes('foam') || a.includes('silfoam')), 'foam over hydrogel');
+    no(id === 'hydrogel' && /eschar|necrosis/.test(w.tissue) && (a.includes('foam') || a.includes('silfoam')), 'foam over hydrogel on necrotic tissue');
+    no(o.fix[0] === 'crepe' && o.fix.includes('tubular'), 'crepe before tubular bandage');
     no(!wet && a.includes('super'), 'superabsorbent on a dry wound');
     no(wet && a.includes('lowadh'), 'low-adherent pad on a wet wound');
   }
@@ -75,11 +84,20 @@ test('no unsafe advice in any combination', () => {
     n++;
     for (const name of problems(w, recommend(w))) { found[name] ??= {count: 0, first: w}; found[name].count++; }
   }
-  assert.equal(n, 3870720);
+  assert.equal(n, 4976640);
   assert.deepEqual(found, {});
 });
 
 test('every dressing and solution is fully described', () => {
   for (const [id, d] of Object.entries(D)) for (const k of ['n', 'z', 'ex', 'use', 'no', 'wear']) assert.ok(d[k], `${id}.${k}`);
   for (const [id, d] of [...Object.entries(SOL), ...Object.entries(OUT)]) for (const k of ['n', 'z', 'use', 'how', 'no']) assert.ok(d[k], `${id}.${k}`);
+});
+
+test('cautions on dressings and bandages', () => {
+  assert.match(D.silver.no, /不要用生理食鹽水.*MRI/);
+  assert.match(D.super.no, /不可剪開/);
+  assert.match(OUT.tubular.no, /Tubigrip/);
+  assert.match(OUT.crepe.no, /不要例行使用/);
+  const gel = recommend({type: 'Venous leg ulcer', tissue: 'Slough', exudate: 'Low', infection: 'No signs', depth: 'Shallow', perfusion: 'Confirmed adequate'}).pick.find(p => p.id === 'hydrogel');
+  assert.ok(gel.out.cover.includes('foam'));
 });
