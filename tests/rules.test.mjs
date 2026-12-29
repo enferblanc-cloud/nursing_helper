@@ -45,6 +45,10 @@ function problems(w, r) {
   no(w.tissue === 'Dry eschar' && (w.perfusion !== 'Confirmed adequate' || w.type === 'Arterial ulcer' || w.type === 'Diabetic foot ulcer' || w.heel !== 'No') && !has('Heavy bleeding') && !dryOnly, 'dry eschar not kept dry');
   no(w.tissue === 'Hypergranulation' && r.pick.some(x => ['film', 'hydrocolloid', 'hydrogel'].includes(x.id) || x.out.cover.includes('film')), 'occlusive or hydrating dressing on hypergranulation');
   no((w.type === 'Arterial ulcer' || w.perfusion === 'Reduced') && (p.includes('film') || p.includes('hydrocolloid')), 'occlusive dressing on poor perfusion');
+  no(w.type === 'Surgical wound' && w.depth !== 'Shallow' && !r.stop.some(t => t.includes('000')), 'open deep surgical wound without 000');
+  no(w.type === 'Skin tear' && !r.tips.some(t => t.includes('黏合膠條')), 'skin tear without the adhesive strip reminder');
+  no(w.type !== 'Skin tear' && w.type !== 'Malignant wound' && w.tissue !== 'Closed incision' && !r.tips.some(t => t.includes('4 週')), 'no reminder to refer a wound that does not heal');
+  no(w.tissue === 'Dry eschar' && r.tips.some(t => t.includes('採傷口檢體')), 'advice to wash and swab dry eschar');
   no(w.infection === 'Spreading / systemic' && !r.stop.length, 'spreading infection without a warning');
   no(has('Heavy bleeding') && !r.stop.some(t => t.includes('000')), 'heavy bleeding without 000');
   no(!wet && (p.includes('fibre') || p.includes('alginate') && !has('Minor bleeding')), 'absorbent fibre on a dry wound');
@@ -66,7 +70,8 @@ function problems(w, r) {
     no(a.includes('sheet') && (infected || fragile), 'retention sheet on infected or fragile skin');
     no(a.includes('film') && (infected || fragile || wet), 'film as outer dressing');
     no(a.includes('crepe') && (w.perfusion === 'Reduced' || w.type === 'Arterial ulcer'), 'crepe on poor perfusion');
-    no(id === 'hydrogel' && (a.includes('foam') || a.includes('silfoam')), 'foam over hydrogel');
+    no(id === 'hydrogel' && /eschar|necrosis/.test(w.tissue) && (a.includes('foam') || a.includes('silfoam')), 'foam over hydrogel on necrotic tissue');
+    no(o.fix[0] === 'crepe' && o.fix.includes('tubular'), 'crepe before tubular bandage');
     no(!wet && a.includes('super'), 'superabsorbent on a dry wound');
     no(wet && a.includes('lowadh'), 'low-adherent pad on a wet wound');
   }
@@ -86,4 +91,13 @@ test('no unsafe advice in any combination', () => {
 test('every dressing and solution is fully described', () => {
   for (const [id, d] of Object.entries(D)) for (const k of ['n', 'z', 'ex', 'use', 'no', 'wear']) assert.ok(d[k], `${id}.${k}`);
   for (const [id, d] of [...Object.entries(SOL), ...Object.entries(OUT)]) for (const k of ['n', 'z', 'use', 'how', 'no']) assert.ok(d[k], `${id}.${k}`);
+});
+
+test('cautions on dressings and bandages', () => {
+  assert.match(D.silver.no, /不要用生理食鹽水.*MRI/);
+  assert.match(D.super.no, /不可剪開/);
+  assert.match(OUT.tubular.no, /Tubigrip/);
+  assert.match(OUT.crepe.no, /不要例行使用/);
+  const gel = recommend({type: 'Venous leg ulcer', tissue: 'Slough', exudate: 'Low', infection: 'No signs', depth: 'Shallow', perfusion: 'Confirmed adequate'}).pick.find(p => p.id === 'hydrogel');
+  assert.ok(gel.out.cover.includes('foam'));
 });

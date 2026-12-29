@@ -1,6 +1,6 @@
 # 社區護理小幫手（測試版）
 
-點選就能產生英文家訪護理紀錄，並提供清洗液、內層和外層敷料建議。
+點選就能產生英文家訪護理紀錄，並提供清洗液、內層和外層敷料建議。介面可以選中文或英文。
 
 > 敷料建議還沒有經過護理人員審核，不能當作照護依據。請勿輸入任何病人資料。
 
@@ -62,4 +62,4 @@ Claude Code 會自動讀 `CLAUDE.md`，知道這個專案的規則。想先在�
 
 在 Cloudflare 打開這個 Worker，到 **Settings** 把 `workers.dev` 網址停用，或直接刪除 Worker。
 
-字型使用 Red Hat Display、Red Hat Text 和 Noto Sans TC，授權（SIL Open Font License）放在 `public/fonts/`。
+字型使用 Chiron GoRound TC 和 Nunito，授權（SIL Open Font License）放在 `public/fonts/`。
