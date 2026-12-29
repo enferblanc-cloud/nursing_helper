@@ -42,6 +42,7 @@ The interface is Traditional Chinese (Taiwan) with English clinical terms, and c
 - The note can be copied at any time in both views, checked or not. The page only says how many cards are unchecked (`S.ok`). Don't block copying again.
 - No prompt questions on the cards (such as who was present or how the visit was made), only titles and options. Safety alerts stay.
 - Language: 中文 / English buttons in the header, Chinese by default, remembered in `cn-lang`. The note is English either way. Every new Chinese text needs an entry in `en.js`; the tests list the ones that are missing.
+- The page title (bookmarks) is `Community Nurse Helper` and the Home Screen name is `Nurse Helper`, in both languages. The Chinese heading stays 社區護理小幫手.
 - The left bar uses short English capitals (VISIT, CNS, IDC) in both languages.
 - Few words, rounded fonts (Chiron GoRound TC and Nunito), soft corners, and the street picture in the header, on phones too.
 - Readings (BP, HR, SpO2, BGL and so on) are never filled in beforehand, and PATH starts empty.
