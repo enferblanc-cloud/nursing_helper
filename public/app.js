@@ -529,7 +529,7 @@ function swap(root){if(root.nodeType===3)return swapText(root);if(root.nodeType!
 function swapText(n){if(!HAN.test(n.data)||!n.parentElement)return;const k=n.parentElement.closest(KEEP);if(k&&!(k.matches('.sum *')&&n.parentElement!==k))return;const t=tr(n.data);if(t!==n.data){zhNow.set(n,[n.data,t]);n.data=t}}
 function swapAtt(e){if(e.closest('#lang,#presets'))return;for(const a of ATT){const x=e.getAttribute(a);if(x&&HAN.test(x)){const t=tr(x);if(t!==x){zhNow.set(e,[...(zhNow.get(e)||[]),[a,x]]);e.setAttribute(a,t)}}}}
 const eye=new MutationObserver(l=>{for(const m of l)if(m.type==='childList')m.addedNodes.forEach(n=>n.isConnected&&swap(n));else if(m.type==='attributes')swapAtt(m.target);else swapText(m.target)});
-function setLang(){document.documentElement.lang=LANG?'en':'zh-Hant';document.title=LANG?tr('社區護理小幫手'):'社區護理小幫手';$('lang').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.lang===LANG));
+function setLang(){document.documentElement.lang=LANG?'en':'zh-Hant';$('lang').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.lang===LANG));
  eye.disconnect();if(LANG){swap(document.body);eye.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATT})}
  else{for(const[n,x]of zhNow){if(!n.isConnected)continue;if(n.nodeType===3){if(n.data===x[1])n.data=x[0]}else for(const[a,t]of x)n.setAttribute(a,t)}zhNow.clear()}}
 $('lang').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!!b.dataset.lang===LANG)return;LANG=!LANG;put(LS,'cn-lang',LANG?'en':'zh');$('toast').hidden=true;const y=scrollY;eye.disconnect();if(!LANG)setLang();setMode();all();if(LANG)setLang();scrollTo(0,y)});

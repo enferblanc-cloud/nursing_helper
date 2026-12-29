@@ -1,6 +1,6 @@
 {
   "name": "nursing-helper",
-  "version": "0.38.0",
+  "version": "0.38.1",
   "private": true,
   "description": "Community nursing visit note builder and dressing selector (test version)",
   "scripts": {

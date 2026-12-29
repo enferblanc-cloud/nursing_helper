@@ -57,6 +57,10 @@ test('stays private: noindex, own files only, no script or policy errors', async
   assert.match(response.headers()['x-robots-tag'] || '', /noindex/);
   assert.match(response.headers()['content-security-policy'] || '', /connect-src 'none'/);
   assert.equal(await page.getAttribute('meta[name=robots]', 'content'), 'noindex,nofollow');
+  // The bookmark and Home Screen names are English in both languages.
+  assert.equal(await page.title(), 'Community Nurse Helper');
+  assert.equal(await page.getAttribute('meta[name=apple-mobile-web-app-title]', 'content'), 'Nurse Helper');
+  assert.equal(await page.innerText('h1'), '社區護理小幫手');
   for (const tab of ['dressing', 'library', 'note']) { await page.click(`nav a[href="#${tab}"]`); assert.ok(await page.isVisible('.beta'), tab); }
   assert.deepEqual([...hosts], [new URL(base).host]);
   assert.deepEqual(problems, []);
