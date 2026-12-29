@@ -35,17 +35,21 @@ const wet=w=>w.exudate==='Moderate'||w.exudate==='High', dryw=w=>w.exudate==='No
 const st=w=>w.type==='Skin tear', eschar=w=>w.tissue==='Dry eschar', inf=w=>w.infection!=='No signs';
 const perfOK=w=>w.perfusion==='Confirmed adequate';
 const ischaemic=w=>w.type==='Arterial ulcer'||w.perfusion==='Reduced';
+const foot=w=>w.type==='Diabetic foot ulcer', hyper=w=>w.tissue==='Hypergranulation';
+// Dry stable eschar may be softened only when perfusion is confirmed and it is not infected, ischaemic, a diabetic foot or a heel.
+// w.heel is asked only for dry eschar; no answer counts as a heel.
+const keepDry=w=>eschar(w)&&(!perfOK(w)||inf(w)||ischaemic(w)||foot(w)||w.heel!=='No');
 const fragile=w=>has(w,'Fragile skin')||st(w);
 const flam=w=>has(w,'Flaminal allergy')?'對 Flaminal 成分過敏':has(w,'Heavy bleeding')?'大量出血需緊急處理':w.depth==='Base not visible'?'看不到底部，不要填入':'';
 function bad(id,w){
  const no={
- film:wet(w)?'滲液太多，會積在膜下':inf(w)?'有感染徵象時不要密閉':fragile(w)?'撕除時可能傷到脆弱皮膚':w.depth!=='Shallow'?'不適合有深度的傷口':w.type==='Diabetic foot ulcer'?'糖尿病足避免密閉':'',
+ film:wet(w)?'滲液太多，會積在膜下':inf(w)?'有感染徵象時不要密閉':fragile(w)?'撕除時可能傷到脆弱皮膚':w.depth!=='Shallow'?'不適合有深度的傷口':w.type==='Diabetic foot ulcer'?'糖尿病足避免密閉':ischaemic(w)?'缺血傷口避免密閉':hyper(w)?'密閉可能讓肉芽更增生':'',
  lowadh:wet(w)?'吸收力不足，乾掉會沾黏':'',
  silcontact:has(w,'Silicone allergy')?'矽膠過敏':'',
  silfoam:has(w,'Silicone allergy')?'矽膠過敏':dryw(w)?'乾燥傷口不需要泡棉':'',
  foam:fragile(w)?'一般黏邊可能傷到脆弱皮膚':dryw(w)?'乾燥傷口不需要泡棉':'',
- hydrocolloid:inf(w)?'有感染徵象時不要使用':fragile(w)?'黏性強，可能撕傷皮膚':w.type==='Diabetic foot ulcer'?'糖尿病足避免密閉':ischaemic(w)?'缺血傷口避免密閉':wet(w)?'吸收力不足':w.depth!=='Shallow'?'不適合有深度的傷口':has(w,'Bone / tendon exposed')?'骨頭或肌腱外露':'',
- hydrogel:eschar(w)&&!perfOK(w)?'灌流未確認，不要弄濕乾焦痂':eschar(w)&&inf(w)?'乾焦痂合併感染，先轉介':wet(w)?'滲液已足夠，會造成浸潤':w.depth==='Base not visible'?'看不到底部，不要填入':'',
+ hydrocolloid:hyper(w)?'可能讓肉芽更增生':inf(w)?'有感染徵象時不要使用':fragile(w)?'黏性強，可能撕傷皮膚':w.type==='Diabetic foot ulcer'?'糖尿病足避免密閉':ischaemic(w)?'缺血傷口避免密閉':wet(w)?'吸收力不足':w.depth!=='Shallow'?'不適合有深度的傷口':has(w,'Bone / tendon exposed')?'骨頭或肌腱外露':'',
+ hydrogel:eschar(w)&&!perfOK(w)?'灌流未確認，不要弄濕乾焦痂':eschar(w)&&inf(w)?'乾焦痂合併感染，先轉介':keepDry(w)?'足跟、動脈性潰瘍或糖尿病足的乾焦痂要保持乾燥':hyper(w)?'可能讓肉芽更增生':wet(w)?'滲液已足夠，會造成浸潤':w.depth==='Base not visible'?'看不到底部，不要填入':'',
  alginate:has(w,'Heavy bleeding')?'大量出血需緊急處理':w.depth==='Base not visible'?'看不到底部，不要填塞':eschar(w)?'不適合乾焦痂':!wet(w)&&!has(w,'Minor bleeding')?'滲液不足，會乾掉沾黏':'',
  fibre:w.depth==='Base not visible'?'看不到底部，不要填塞':eschar(w)?'不適合乾焦痂':!wet(w)?'滲液不足，會乾掉沾黏':'',
  super:!wet(w)?'會把傷口吸得太乾':'',
@@ -57,7 +61,7 @@ function bad(id,w){
  flhydro:flam(w)||(dryw(w)?'傷口太乾，不在適用範圍':w.exudate==='High'?'滲液太多，改用 Flaminal Forte':''),
  flforte:flam(w)||(!wet(w)?'滲液太少，會乾掉；改用 Flaminal Hydro 或保濕敷料':''),
  };
- if(eschar(w)&&(!perfOK(w)||inf(w))&&id!=='dry'&&!no[id])return'乾焦痂先保持乾燥並轉介';
+ if(keepDry(w)&&id!=='dry'&&!no[id])return'乾焦痂先保持乾燥並轉介';
  return no[id]||'';
 }
 function badSol(id,w){const joint=has(w,'Bone / tendon exposed')?'可能碰到軟骨或關節，先問傷口專科':'',blind=w.depth==='Base not visible'?'看不到底部，液體可能流不出來':'';
@@ -74,7 +78,7 @@ crepe:{n:'Crepe bandage',z:'彈性繃帶',use:'手腳，敷料較大或形狀不
 sheet:{n:'Retention sheet',z:'固定貼布',use:'關節或不平的位置，皮膚健康',how:'例如 Hypafix, Fixomull。撕除前先用油軟化',no:'脆弱皮膚、有感染徵象的傷口、黏膠過敏'},
 tape:{n:'Tape',z:'膠帶',use:'軀幹等不能包繃帶的位置，皮膚健康',how:'不要拉緊',no:'脆弱皮膚、皮膚撕裂傷、膠帶過敏'}};
 function badOut(k,w,prim){
- const dryEs=eschar(w)&&(!perfOK(w)||inf(w));
+ const dryEs=keepDry(w);
  if(k==='tape'||k==='sheet')return fragile(w)?'撕除時可能傷到脆弱皮膚':k==='sheet'&&inf(w)?'有感染徵象時不要使用':'';
  if(k==='crepe')return ischaemic(w)?'灌流不足，避免壓迫':'';
  if(k==='gauze'||k==='tubular'||k==='none')return'';
@@ -99,12 +103,13 @@ function recommend(w){
  if(w.depth==='Base not visible')stop.push('看不到傷口底部：不要盲目填塞，轉介傷口專科評估。');
  if(eschar(w)&&inf(w))stop.push('乾焦痂合併感染徵象：當天轉介，不要自行清創或軟化。');
  else if(eschar(w)&&!perfOK(w))stop.push('灌流未確認或不足：焦痂保持乾燥，不清創，先轉介血管評估。');
+ else if(keepDry(w))stop.push(ischaemic(w)||foot(w)?'缺血肢體或糖尿病足的乾焦痂：保持乾燥，不要軟化或清創，轉介評估。':'足跟的乾焦痂：保持乾燥，不要軟化或清創，足跟懸空減壓。');
  if(eschar(w)&&wet(w))stop.push('焦痂有明顯滲液就不算乾燥穩定，請當天轉介評估。');
  if(ischaemic(w))stop.push('懷疑或已知動脈灌流不足：不要加壓包紮，轉介血管評估。');
  if(w.type==='Diabetic foot ulcer')stop.push('糖尿病足潰瘍：轉介高風險足部門診，檢查脈搏與感覺，並減壓。');
  if(w.type==='Burn')stop.push('深層、感染，或位於手、足、臉、會陰的燒燙傷：轉介燒燙傷專科。');
  if(w.type==='Surgical wound'&&(w.tissue!=='Closed incision'||w.depth!=='Shallow'||wet(w)))stop.push('手術傷口裂開或滲液增加：盡快聯絡手術團隊。');
- if(w.tissue==='Hypergranulation')tips.push('過度增生的肉芽可能是隱性感染。處理摩擦和潮濕，持續不退或外觀異常要轉介。');
+ if(w.tissue==='Hypergranulation')tips.push('過度增生的肉芽可能是隱性感染。用不密閉的敷料，處理摩擦和潮濕，持續不退或外觀異常要轉介。');
  if(w.type==='Venous leg ulcer')tips.push('加壓治療是關鍵，但要先測 ABPI。低於 0.9 或高於 1.3 先轉介，不要加壓。敷料更換配合繃帶時間。周圍有濕疹時，可依治療計畫用鋅糊繃帶。');
  if(w.type==='Pressure injury')tips.push('減壓比敷料重要：檢查床墊、坐墊、翻身和足跟懸空。第 3、4 期或無法分期要轉介。');
  if(st(w))tips.push('皮瓣能復位就輕輕復位，不要拉緊。敷料上畫箭頭標示撕除方向和日期，外層用管狀繃帶固定。');
@@ -113,7 +118,7 @@ function recommend(w){
  if(wet(w))tips.push('傷口周圍用皮膚保護膜，預防浸潤。');
  if(w.infection==='Local signs')tips.push('抗菌敷料先用 2 週再重新評估；沒有改善就轉介。');
  if(has(w,'Painful changes'))tips.push('換藥前先評估止痛，移除時用溫生理食鹽水浸濕。');
- const dryEs=eschar(w)&&(!perfOK(w)||inf(w));
+ const dryEs=keepDry(w);
  if(dryEs)c=['dry'];
  else if(has(w,'Heavy bleeding'))c=[];
  else if(w.depth==='Base not visible')c=wet(w)?['super']:['lowadh'];

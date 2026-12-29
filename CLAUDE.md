@@ -11,7 +11,7 @@ The interface is Traditional Chinese (Taiwan) with English clinical terms. The g
 
 - `npm install`: once, after downloading.
 - `npm run dev`: local copy at http://localhost:8787, served the way Cloudflare serves it.
-- `npm test`: dressing rules over every combination of answers (about 3.9 million, 20-60 seconds). Run after any change to `public/rules.js`.
+- `npm test`: dressing rules over every combination of answers (about 5 million, 20-60 seconds). Run after any change to `public/rules.js`.
 - `npm run test:ui`: browser checks. The first time, run `npx playwright install chromium`. Run after any change to the page, styles, `app.js` or `_headers`.
 - `npm run deploy`: rules test, then deploy to Cloudflare. If Cloudflare is connected to the GitHub repository, a push to `main` deploys by itself, so don't also run this.
 
@@ -29,16 +29,16 @@ The interface is Traditional Chinese (Taiwan) with English clinical terms. The g
 
 - **No patient data.** No fields for names, addresses, record numbers or dates of birth. The note says `Pt`. Never put real notes or patient details in code, tests, commits or issues.
 - **No workplace names.** The site and repository are public. Use general names for hospitals, services, agencies and drop-off sites, never the real ones.
-- **Nothing leaves the browser.** No analytics, no external fonts or scripts, no server. The policy in `_headers` blocks all of it (`connect-src 'none'`); keep it that way.
+- **Nothing leaves the browser.** No analytics, no external fonts or scripts, no server. The page also asks the browser not to translate, spell-check online or remember typed text (`translate`, `spellcheck`, `writingsuggestions`, `autocomplete`). The policy in `_headers` blocks all of it (`connect-src 'none'`); keep it that way.
 - **This is a test version.** Keep the yellow banner on every tab: not reviewed by a nurse, no patient data. Remove it only when the owner says a nurse has reviewed the dressing advice.
 - **Keep `noindex`** in both `_headers` and the page. Don't add a `robots.txt` that blocks crawling, because crawlers must be able to read the `noindex`.
 - **Dressing advice needs a source.** Check the manufacturer's instructions or a published guideline before you change `rules.js`, add the link to the page footer, and add a check to `tests/rules.test.mjs`. If no source covers a case, leave the product out of the suggestions.
-- Rules must fail safe: dry eschar with unconfirmed perfusion stays dry, unseen wound bases are not packed, heavy bleeding shows the 000 warning, infection shows the referral advice.
+- Rules must fail safe: dry eschar stays dry unless perfusion is confirmed and it is not infected, not on a heel, not an arterial ulcer and not a diabetic foot (`keepDry`), unseen wound bases are not packed, heavy bleeding shows the 000 warning, infection shows the referral advice. Hypergranulation never gets a film, hydrocolloid or hydrogel. The selector shows nothing until depth, and for dry eschar the heel question, has been answered. Neither has a default.
 
 ## Interface decisions
 
 - The page opens in the simple view (`SIMPLE`, `body.simple`): one card for each system with what to look at and ask, and the usual answers already in place as sentences. Tap a sentence to change it; one button marks the card as checked. It should be easy enough for a Year 7 student to learn in an hour.
-- The note can't be copied in the simple view until every card is checked (`S.ok`). Readings (BP, HR, SpO2, BGL and so on) are never filled in beforehand, and PATH starts empty.
+- The note can't be copied in the simple view until every card is checked (`S.ok`), added sections included. Readings (BP, HR, SpO2, BGL and so on) are never filled in beforehand, and PATH starts empty.
 - 打開完整版 opens the full view and the browser remembers it. There all options stay laid out and work with one tap. Don't hide them in expandable rows. The exceptions are the rarely used groups that are already dropdowns (Education, Communication, D/C handover).
 - The nurse uses it on a phone, so check 340 and 390 px first. Nobody should have to fill the note from top to bottom: the left bar (`#jump`) is always in view, lists every system, and shows the questions of the current one. 找項目 opens the whole list with a search. From 1000 px the whole list stays open.
 - Simple enough for a few taps, clean and professional, clear sections and large text. Indigo with apricot. No green.
@@ -70,6 +70,13 @@ Fixed wording and behaviour, set by the project owner. Don't rephrase:
 - A wound type is listed in `TYPE` (`app.js`) and in `TYPES` (`tests/rules.test.mjs`). Abrasion gets the same dressing order as Burn, without the burns referral.
 - Paraffin gauze is suggested only for clean shallow wounds. Zinc paste bandage and combine pad can be recorded but are never suggested.
 - No medical-grade honey. Flaminal Hydro is for low to moderate exudate and Flaminal Forte for moderate to high. On an infected wound the manufacturer requires medical supervision, so the page says to check with the doctor.
+
+## Checks on the answers
+
+- `CLASH`: choosing Bed bound (or any level except Indep) or Confused takes out confirmed "independent" answers that no longer fit and reopens their card. Choosing the answer again afterwards keeps it.
+- `alerts()` warns about readings outside the Between the Flags yellow and red zones (adult). They are general limits, so the text says to compare with the patient's usual readings and care plan.
+- `alerts()` also runs `bad()` on dressings recorded by hand, with unknown answers counted as harmless.
+- The dressing selector never overwrites a note that was edited by hand.
 
 ## How the code works
 

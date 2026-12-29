@@ -97,7 +97,7 @@ test('copies formatted text and plain text', async () => {
 test('writes the picked dressing into SKIN and keeps it after a reload', async () => {
   const {context, page} = await open();
   await page.click('nav a[href="#dressing"]');
-  for (const [k, o] of [['type', 'Pressure injury'], ['tissue', 'Slough'], ['exudate', 'High'], ['infection', 'Local signs']]) await pick(page, k, o);
+  for (const [k, o] of [['type', 'Pressure injury'], ['tissue', 'Slough'], ['exudate', 'High'], ['infection', 'Local signs'], ['depth', 'Shallow']]) await pick(page, k, o);
   await page.click('#prim-flforte'); await page.click('#out-super'); await page.click('#use');
   const text = await note(page);
   assert.match(text, /Primary dressing: Flaminal Forte/);
@@ -109,7 +109,7 @@ test('writes the picked dressing into SKIN and keeps it after a reload', async (
 
 test('keeps several wounds apart and carries iodine caution to the next one', async () => {
   const {context, page} = await open();
-  const fill = async type => { for (const [k, o] of [['type', type], ['tissue', 'Granulating'], ['exudate', 'Low'], ['infection', 'Local signs']]) await pick(page, k, o); };
+  const fill = async type => { for (const [k, o] of [['type', type], ['tissue', 'Granulating'], ['exudate', 'Low'], ['infection', 'Local signs'], ['depth', 'Shallow']]) await pick(page, k, o); };
   await page.click('nav a[href="#dressing"]');
   await fill('Pressure injury'); await pick(page, 'flags', 'Iodine caution');
   await page.click('#prim-silver'); await page.click('#use');
@@ -216,5 +216,82 @@ for (const width of [340, 390]) test(`simple view has buttons big enough to tap 
   await page.click(`${card('GIT/RENAL')} [data-ch="app"]`);
   assert.deepEqual(await small(), []);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+  await context.close();
+});
+
+test('changes that clash with an independent answer reopen its card', async () => {
+  const {context, page, problems} = await open();
+  for (const h of ['', 'CNS', 'CVS/RESP', 'GIT/RENAL', 'MED']) await page.click(`${card(h)} .okb`);
+  await change(page, 'MOB', 'mob', 'Bed bound');
+  assert.doesNotMatch(await note(page), /Indep with meal prep|Shower indep/);
+  assert.ok(await page.isVisible(`${card('GIT/RENAL')} .okb`));
+  await change(page, 'GIT/RENAL', 'meal', 'Indep with meal prep');
+  await page.click(`${card('GIT/RENAL')} .okb`);
+  assert.match(await note(page), /Indep with meal prep/);
+  await page.click(`${card('CNS')} [data-re]`);
+  await change(page, 'CNS', 'cns', 'Confused');
+  assert.doesNotMatch(await note(page), /indep with med/i);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('an added section must be checked before copying', async () => {
+  const {context, page} = await open();
+  await page.click('#t-wound');
+  for (const h of ['', 'CNS', 'CVS/RESP', 'GIT/RENAL', 'MED', 'MOB', 'SKIN', 'SOCIAL', 'PATH', 'PLAN']) await page.click(`${card(h)} .okb`);
+  assert.equal(await page.isVisible('#copy'), false);
+  await page.click('#form [data-n="wound"] .okb');
+  assert.ok(await page.isVisible('#bar [data-copy]'));
+  await page.click('#bar [data-copy]');
+  await page.click('#bar [data-clear]');
+  assert.ok(await page.isVisible('#bar [data-next]'));
+  await context.close();
+});
+
+test('warns about readings outside the usual range', async () => {
+  const {context, page} = await open(undefined, {full: true});
+  const alerts = () => page.innerText('#alerts');
+  await page.fill('#n-base-spo2', '97'); await page.fill('#n-base-temp', '36.8'); await page.fill('#n-base-hr', '72');
+  await page.fill('#n-base-bp-0', '130'); await page.fill('#n-base-bp-1', '80');
+  assert.equal(await alerts(), '');
+  await page.fill('#n-base-spo2', '78');
+  assert.match(await alerts(), /SpO2 78%.*000/);
+  await page.fill('#n-base-spo2', '97'); await page.fill('#n-base-temp', '39.8');
+  assert.match(await alerts(), /T 39\.8/);
+  await page.fill('#n-base-temp', '36.8'); await page.fill('#n-base-bp-0', '70');
+  assert.match(await alerts(), /BP 上壓 70/); assert.match(await alerts(), /上壓要比下壓高/);
+  await context.close();
+});
+
+test('selector asks depth and heel, flags a dressing that no longer fits and keeps typed text', async () => {
+  const {context, page, problems} = await open();
+  await page.click('nav a[href="#dressing"]');
+  for (const [k, o] of [['type', 'Pressure injury'], ['tissue', 'Dry eschar'], ['exudate', 'None'], ['infection', 'No signs'], ['perfusion', 'Confirmed adequate']]) await pick(page, k, o);
+  assert.match(await page.innerText('#dres'), /還需要選/);
+  await pick(page, 'depth', 'Shallow'); assert.match(await page.innerText('#dres'), /足跟/);
+  await pick(page, 'heel', 'Yes'); assert.ok(await page.isVisible('#prim-dry')); assert.equal(await page.locator('#prim-hydrogel').count(), 0);
+  await pick(page, 'heel', 'No'); assert.ok(await page.isVisible('#prim-hydrogel'));
+  await pick(page, 'tissue', 'Slough'); await pick(page, 'exudate', 'Low');
+  assert.equal(await page.isVisible('#dform [data-f="heel"]'), false);
+  await page.click('#prim-hydrocolloid'); await page.click('#use');
+  assert.equal(await page.innerText('#alerts'), '');
+  await page.click('nav a[href="#dressing"]'); await pick(page, 'infection', 'Local signs'); await page.click('#use');
+  if (!await page.isVisible('#form [data-n="wound"] [data-ch="inf"]')) await page.click('#form [data-n="wound"] [data-more]');
+  await page.click('#form [data-n="wound"] [data-ch="inf"]'); await page.click('#form [data-n="wound"] [data-o="Purulent discharge"]');
+  assert.match(await page.innerText('#alerts'), /Hydrocolloid 可能不適合/);
+  await page.click('#out'); await page.keyboard.press('Control+End'); await page.keyboard.type(' typed by hand');
+  await page.click('nav a[href="#dressing"]'); await page.click('#prim-silver'); await page.click('#use');
+  assert.match(await note(page), /typed by hand/);
+  await page.click('#regen'); assert.match(await note(page), /Silver dressing/);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('asks the browser not to translate, spell-check online or remember what is typed', async () => {
+  const {context, page} = await open(undefined, {full: true});
+  await page.click('#t-wound');
+  assert.equal(await page.getAttribute('html', 'translate'), 'no');
+  assert.equal(await page.$eval('#out', e => e.spellcheck), false);
+  assert.deepEqual(await page.$$eval('input:not([type=date]):not([type=time]), textarea', a => a.filter(e => e.autocomplete !== 'off' || e.spellcheck).map(e => e.id)), []);
   await context.close();
 });

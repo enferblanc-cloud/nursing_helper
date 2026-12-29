@@ -127,9 +127,9 @@ picc:['PICC / central line 中央導管','SKIN','LINE','PICC / central line 中�
 test:['Non-routine tests 非常規檢查','PATH','TESTS','Non-routine tests 非常規檢查',[['ecg','ECG 心電圖','1',['12-lead ECG attended 已做','Unable to attend ECG 無法完成']],['ecgr','ECG follow-up 結果或後續','t','',{j:1,ph:'例如 and sent to GP for review'}],['pre','Bladder scan before void 排尿前膀胱掃描','n','mL',{t:x=>'Bladder scan pre-void '+x}],['void','Voided 排尿量','n','mL',{t:x=>'Voided '+x}],['pvr','Post-void residual 排尿後殘餘尿量','n','mL',{t:x=>'Post-void bladder scan '+x}],
  ['spec','Specimens 其他檢體','m',['Wound swab taken 傷口拭子'],{h:'PATH',t:each}],X('test','例如其他檢查')]]});
 
-const DF=[['type','Wound type 傷口類型','1',TYPE],['tissue','Wound bed 最需要處理的組織','1',TIS],['exudate','Exudate 滲液量','1',EXU],['infection','Infection 感染徵象','1',['No signs 沒有','Local signs 局部紅腫熱痛、膿、異味增加','Spreading / systemic 紅超過 2 cm、發燒、全身不適']],['depth','Depth 深度','1',['Shallow 淺','Cavity 腔洞，看得到底','Base not visible 看不到底']],['perfusion','Arterial supply 動脈灌流（小腿與足部）','1',['Not assessed 未評估','Confirmed adequate 已確認足夠','Reduced 不足']],['flags','Other 其他','m',['Fragile skin 脆弱皮膚','Painful changes 換藥會痛','Malodour 異味','Minor bleeding 少量滲血','Heavy bleeding 大量出血','Bone / tendon exposed 骨或肌腱外露','Iodine caution 碘過敏、甲狀腺或腎病、lithium、懷孕哺乳、兒童、放射性碘前後、Duhring 皮膚炎','PHMB allergy 對 Prontosan 過敏','Silicone allergy 矽膠過敏','Silver allergy 銀過敏','Flaminal allergy 對 Flaminal 成分過敏']]];
-let copied=null;
-const blank=()=>({ver:20,mods:[],v:{},d:{depth:'Shallow',perfusion:'Not assessed'},edit:null});
+const DF=[['type','Wound type 傷口類型','1',TYPE],['tissue','Wound bed 最需要處理的組織','1',TIS],['exudate','Exudate 滲液量','1',EXU],['infection','Infection 感染徵象','1',['No signs 沒有','Local signs 局部紅腫熱痛、膿、異味增加','Spreading / systemic 紅超過 2 cm、發燒、全身不適']],['depth','Depth 深度','1',['Shallow 淺','Cavity 腔洞，看得到底','Base not visible 看不到底']],['heel','On the heel? 是不是在足跟','1',['Yes 是','No 不是'],{if:d=>d.tissue==='Dry eschar'}],['perfusion','Arterial supply 動脈灌流（小腿與足部）','1',['Not assessed 未評估','Confirmed adequate 已確認足夠','Reduced 不足']],['flags','Other 其他','m',['Fragile skin 脆弱皮膚','Painful changes 換藥會痛','Malodour 異味','Minor bleeding 少量滲血','Heavy bleeding 大量出血','Bone / tendon exposed 骨或肌腱外露','Iodine caution 碘過敏、甲狀腺或腎病、lithium、懷孕哺乳、兒童、放射性碘前後、Duhring 皮膚炎','PHMB allergy 對 Prontosan 過敏','Silicone allergy 矽膠過敏','Silver allergy 銀過敏','Flaminal allergy 對 Flaminal 成分過敏']]];
+let copied=null,sentNow=false;
+const blank=()=>({ver:21,mods:[],v:{},d:{perfusion:'Not assessed'},edit:null});
 const NS={base:BASE.flatMap(s=>s[2])};for(const k in MOD)NS[k]=MOD[k][4];
 // Values saved by the first version were kept per template. Move them to where each field lives now; keep anything without a home as text.
 function carry(ns,old,out,lost){for(const[k0,x]of Object.entries(old||{})){const k=k0==='pres'?'cns':k0,own=NS[ns]?.find(f=>f[0]===k),f=own||(NS.base.find(f=>f[0]===k&&k!=='pain'&&k!=='mob'&&k!=='skin'&&k!=='bow')),to=own?ns:'base';
@@ -154,7 +154,9 @@ function fallMove(v){if(!v)return;if(v.inj?.includes('Head strike')){v.inj=v.inj
 const iodosorb=a=>a.map(x=>x==='Cadexomer iodine'?'Iodosorb':x);
 // Readings now sit with their own system. Older typed observations keep their words under CVS/RESP; BGL moves from the diabetes section.
 // Appetite became good, fair or poor, and two "who was present" lines were dropped.
-function upgrade(s){if(s.ver===20)return s;s=upgrade19(s);const b=s.v.base??={};if(b.ploc?.length)b.plocd=painAt(b);if(b.nesb&&!(b.nlang||'').trim()&&!b.ncom?.length)b.x_cns=['NESB',b.x_cns].filter(Boolean).join('. ');if(!b.nesb){delete b.nlang;delete b.ncom}for(const k of['ploc','pside','nesb'])delete b[k];for(const k in s.v)if(/^wound\d?$/.test(k)&&s.v[k].locp){const w=s.v[k];w.loc=woundAt(w);delete w.locp;delete w.locs}return{...s,ver:20}}
+// Depth used to be "Shallow" before anyone chose it, so it is asked again.
+function upgrade(s){if(s.ver===21)return s;s=upgrade20(s);for(const d of[s.d,...(s.dd||[])])if(d?.depth==='Shallow')delete d.depth;return{...s,ver:21}}
+function upgrade20(s){if(s.ver===20)return s;s=upgrade19(s);const b=s.v.base??={};if(b.ploc?.length)b.plocd=painAt(b);if(b.nesb&&!(b.nlang||'').trim()&&!b.ncom?.length)b.x_cns=['NESB',b.x_cns].filter(Boolean).join('. ');if(!b.nesb){delete b.nlang;delete b.ncom}for(const k of['ploc','pside','nesb'])delete b[k];for(const k in s.v)if(/^wound\d?$/.test(k)&&s.v[k].locp){const w=s.v[k];w.loc=woundAt(w);delete w.locp;delete w.locs}return{...s,ver:20}}
 function upgrade19(s){if(s.ver===19)return s;s=upgrade18(s);const b=s.v.base??={},A={'Eating and drinking well':'Good appetite','Reduced appetite':'Poor appetite'};if(A[b.app])b.app=A[b.app];if(b.fam)b.fam=b.fam.filter(x=>!/^Pt (present|home alone during visit)$/.test(x));const t=s.v.test;if(t?.spec?.includes('Stool specimen collected')){t.spec=t.spec.filter(x=>x!=='Stool specimen collected');if(s.mods.includes('test'))b.smp=[...new Set([...(b.smp||[]),'Stool sample collected'])]}return{...s,ver:19}}
 function upgrade18(s){if(s.ver===18)return s;s=upgrade17(s);const b=s.v.base??={},d=s.v.dm;if(b.obs?.trim())b.x_cvs=[b.x_cvs,b.obs.trim()].filter(Boolean).join('. ');delete b.obs;if(d){if(s.mods.includes('dm'))for(const[k,n]of[['bgl','bgl'],['when','bglw'],['re','bglr']])if(d[k])b[n]=d[k];delete d.bgl;delete d.when;delete d.re}return{...s,ver:18}}
 function upgrade17(s){if(s.ver===17)return s;s=upgrade16(s);if(s.v.wound?.prim)s.v.wound.prim=iodosorb(s.v.wound.prim);return{...s,ver:17}}
@@ -207,11 +209,16 @@ let NODEF=load(LS,'cn-nodef',false)===true;
 const pend=()=>Object.keys(S.def||{});
 function addDef(){S.def??={};const b=V('base'),D0=SIMPLE?{...DEF,...DEFS}:DEF;for(const k in D0)if(!b[k]?.length){b[k]=structuredClone(D0[k]);S.def[k]=1}}
 function dropDef(...ks){let n=0;for(const k of ks)if(S.def?.[k]){delete S.def[k];delete V('base')[k];n++}return n}
+// An "independent" answer that was already confirmed no longer fits after one of these changes. It is taken out and its card asks again.
+// A nurse who then picks it again keeps it, because this runs only at the moment of the change.
+const CLASH={mob:v=>v.mob&&v.mob!=='Indep'?{meal:'Indep with meal prep',sh:'Shower indep',aid:'without aid'}:{},cns:v=>v.cns?.includes('Confused')?{who:'Pt'}:{}};
+function clash(k,old){const b=V('base'),was=CLASH[k](old.v.base||{}),out=[];for(const[q,x]of Object.entries(CLASH[k](b)))if(!was[q]&&b[q]===x&&!S.def?.[q]){delete b[q];const c=secs().find(c=>c[0]==='base'&&c[3].some(f=>f[0]===q));if(S.ok)delete S.ok[sk('base',c[1])];out.push(ZH[q]||cut(NS.base.find(f=>f[0]===q)[1])[1].split(/[（，]/)[0])}
+ if(out.length)toast('請重新選：'+out.join('、')+'。原本的答案和「'+(k==='mob'?b.mob:'Confused')+'」不合',()=>{S=old;form()});return out.length}
 const CVS=['sob','cp','oed','cough'];
 // Take back defaults that no longer fit what has been chosen.
 function settle(){const b=V('base'),on=k=>S.mods.includes(k),t=b.visit||[];let n=0;
  if(b.cvn)n+=dropDef(...CVS);if(on('wound'))n+=dropDef('skin');if(on('idc'))n+=dropDef('con','uri');if(on('stoma'))n+=dropDef('con','bow');if(on('renal'))n+=dropDef('uri');
- if(t.length&&t.every(x=>/^Telehealth/.test(x)))n+=dropDef('oed','skin');if(b.dct)n+=dropDef('wk');if(b.wk&&!b.wday)b.wday=WDAY[b.wk];if(+b.pscore>0&&!hurts(b)){b.pain='Reports pain';if(S.def)delete S.def.pain;n++}if(b.mob==='Indep'&&/hoist|Sara/.test(b.aid)){delete b.mob;if(S.def)delete S.def.mob;n++}if(b.mob&&b.mob!=='Indep')n+=dropDef('sh','aid','meal');if(on('falls'))n+=dropDef('fall');return n}
+ if(t.length&&t.every(x=>/^Telehealth/.test(x)))n+=dropDef('oed','skin');if(b.dct)n+=dropDef('wk');if(b.wk&&!b.wday)b.wday=WDAY[b.wk];if(+b.pscore>0&&!hurts(b)){b.pain='Reports pain';if(S.def)delete S.def.pain;n++}if(b.mob==='Indep'&&/hoist|Sara/.test(b.aid)){delete b.mob;if(S.def)delete S.def.mob;n++}if(b.mob&&b.mob!=='Indep')n+=dropDef('sh','aid','meal');if(b.cns?.includes('Confused'))n+=dropDef('who');if(on('falls'))n+=dropDef('fall');return n}
 const fresh=()=>{S=blank();for(const o of[opened,more])for(const k in o)delete o[k];if(SIMPLE||!NODEF)addDef()};
 let S=blank(),Q=load(LS,'cn-phrases',[]),B=load(LS,'cn-bag',[]),view='note',timer;
 let P=ren(load(LS,'cn-presets',[])).map(p=>{if(p.mods){const b=p.v.base;if(p.v.wound?.prim)p.v.wound.prim=iodosorb(p.v.wound.prim.filter(x=>x!=='Medical-grade honey'));delete p.v.med?.auth;if(p.v.falls?.do)p.v.falls.do=p.v.falls.do.filter(x=>x!=='Incident report completed');if(b){delete b.next;delete b.id;if(b.todo)b.todo=b.todo.filter(x=>!/^(24hr|Weekly weight$)/.test(x))}return p}const v={};carry(p.t,p.v,v,[]);return{n:p.n,mods:MOD[p.t]?[p.t]:[],v}});
@@ -228,7 +235,9 @@ const size=o=>{const n=Math.max(...o.map(s=>cut(s)[0].length));return n<5&&!o.so
 const P1={VISIT:'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',CNS:'M9 20v-3H7.500A2.500 2.500 0 0 1 5 14.500V13l-1.500-1L5 9a7 7 0 1 1 11 6.500V20M10 9.500h4M12 7.500v4','CVS/RESP':'M12 20C5 15 3 11.500 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 11.500 19 15 12 20zM6 11h3l1.500-2.500L13 14l1.500-3H18','GIT/RENAL':'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9.500 14.500A2.500 2.500 0 0 0 12 17',MED:'M4.500 13.500l9-9a4 4 0 0 1 6 6l-9 9a4 4 0 0 1-6-6zM9 9l6 6',MOB:'M7 4h10M7 4L5 20M17 4l2 16M6.200 11h11.600M12 4v7',SKIN:'M3.500 14.500l11-11a4.200 4.200 0 0 1 6 6l-11 11a4.200 4.200 0 0 1-6-6zM8.500 9.500l6 6',SOCIAL:'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500c2.300.8 3.500 2.700 3.500 5.500',PATH:'M8 3h8M9.500 3v14.500a2.500 2.500 0 0 0 5 0V3M9.500 11h5',PLAN:'M6 5h12v16H6zM9 3h6v4H9zM9 12l1.500 1.500L14 10M9 17h6',
 wound:'M3.500 14.500l11-11a4.200 4.200 0 0 1 6 6l-11 11a4.200 4.200 0 0 1-6-6zM8.500 9.500l6 6',idc:'M7 10h10l-1 11H8zM12 10V6a3 3 0 0 1 6 0M10 15h4',dm:'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM12 11v6M9 14h6',med:'M4 7h16v13H4zM9 7V4h6v3M12 10.500v6M9 13.500h6',falls:'M12 4l9 16H3zM12 10v4.500M12 17.200v.1',stoma:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',renal:'M5 12a7 7 0 0 1 12-5l2 2M19 4.500V9h-4.500M19 12a7 7 0 0 1-12 5l-2-2M5 19.500V15h4.500',picc:'M5 4v6a4 4 0 0 0 8 0V8a3 3 0 0 1 6 0v12M3 4h4M17 20h4',test:'M3 12h4l2.500-6 4 12 2.500-6h5'};
 const ico=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P1[k]}"/></svg>`;
-function field(f,v,pre){const k=f[0],id=pre+k,x=v[k],kind=f[2];
+// autocomplete off: a shared computer must not remember what was typed.
+const field=(...a)=>fieldHtml(...a).replace(/<(input|textarea) /g,'<$1 autocomplete="off" ');
+function fieldHtml(f,v,pre){const k=f[0],id=pre+k,x=v[k],kind=f[2];
  if(kind==='1'||kind==='m'||kind==='p'){const o=kind==='p'?[...Array(11).keys()].map(String):f[3];
   const chip=(s,i)=>{const a=cut(s)[0];const dot=k==='tissue'?`<span class="dot" style="background:${TC[a]}"></span>`:'';return`<button type="button" id="${id}-${i}" data-k="${k}" data-o="${esc(a)}" data-m="${kind==='m'?1:''}" aria-pressed="${kind==='m'?(x||[]).includes(a):x===a}">${dot}${lab(s)}</button>`};
   return`<fieldset data-f="${k}"><legend>${lab(f[1])}</legend>${f[4]?.g?f[4].g.map(g=>`<p class="gl">${g[0]}</p><div class="opts sm">${g[1].map(s=>chip(s,o.indexOf(s))).join('')}</div>`).join(''):`<div class="opts ${size(o)}">${o.map(chip).join('')}</div>`}</fieldset>`}
@@ -282,7 +291,7 @@ const groups=(ns,fs)=>fs.reduce((a,f)=>{if(isMain(ns,f)||!a.length)a.push([f]);e
 const filled=x=>Array.isArray(x)?x.flat().some(y=>y&&y!=='tabs'):!!x;
 const say=(ns,g)=>{const p=S.pt;S.pt=false;const t=parts(ns,g).join('. ');S.pt=p;return t};
 const stepNext=(ns,after)=>{const l=steps(ns);return l.slice(after?l.indexOf(after)+1:0).find(k=>{const f=NS[isW(ns)?'wound':ns].find(f=>f[0]===k);return f&&!filled(V(ns)[k])&&(!f[4]?.if||f[4].if(V(ns)))})||null};
-const waiting=()=>secs().map((x,i)=>[i,x]).filter(([,[ns,h,,fs]])=>ns==='base'&&fs.some(f=>S.def?.[f[0]]));
+const waiting=()=>secs().map((x,i)=>[i,x]).filter(([,[ns,h,,fs]])=>!S.ok?.[sk(ns,h)]||ns==='base'&&fs.some(f=>S.def?.[f[0]])),held=()=>(SIMPLE?waiting():pend()).length>0;
 const askHtml=h=>{const a=ASK[h];return a?`<ul class="ask">${['看','問'].map((b,i)=>a[i]&&`<li><b>${b}</b>${a[i]}</li>`).join('')}</ul>`:''};
 function cards(){if(!SIMPLE)return;const L=secs();let done=0;L.forEach(([ns,h,z,fs],i)=>{const e=$('s-'+i),key=sk(ns,h),ok=!!S.ok?.[key]&&!(ns==='base'&&fs.some(f=>S.def?.[f[0]]));if(!e)return;if(!ok&&S.ok)delete S.ok[key];if(ok)done++;if(ns!=='base'&&opened[key]===undefined)opened[key]=stepNext(ns);
   const G=groups(ns,fs).filter(g=>(g[0][0]!=='cvn'||V(ns).cvn)&&(!g[0][4]?.if||g[0][4].if(V(ns)))),op=opened[key];
@@ -295,7 +304,7 @@ function cards(){if(!SIMPLE)return;const L=secs();let done=0;L.forEach(([ns,h,z,
   e.querySelector('.okb').textContent=defs&&(!h||h==='PLAN')?'✓ 沒錯，下一段':defs?(own?'✓ 其他都檢查過，正常':'✓ 檢查過，都正常'):any?'✓ 這段好了':'今天沒有，跳過';
   if(ok)e.querySelector('.re span').innerHTML=`<strong>${esc(ns==='base'?h||'VISIT':title([ns,h,z]))}</strong>${esc(parts(ns,fs).join('. ')||(any?'正常，不寫進紀錄':'今天沒有'))}`});
  $('progt').textContent=done===L.length?'全部檢查完了，可以複製紀錄。':`已檢查 ${done} / ${L.length} 段`;$('prog').firstChild.style.width=100*done/L.length+'%';
- const w=waiting();if(w.length){$('chkl').textContent=`還有 ${w.length} 段沒檢查：${w.map(([,x])=>x[1]||'VISIT').join('、')}。檢查完才能複製。`}$('chkok').textContent=w.length?'去檢查下一段':'都核對過，複製紀錄'}
+ const w=waiting();if(w.length){$('chkl').textContent=`還有 ${w.length} 段沒檢查：${w.map(([,x])=>x[0]==='base'?x[1]||'VISIT':title(x)).join('、')}。檢查完才能複製。`}$('chkok').textContent=w.length?'去檢查下一段':'都核對過，複製紀錄'}
 const nextSec=()=>{const w=waiting()[0];if(w)$('s-'+w[0]).scrollIntoView();return!!w};
 function setMode(){document.body.classList.toggle('simple',SIMPLE);$('mode').textContent=SIMPLE?'想看全部選項？打開完整版':'回到簡單版';if(!SIMPLE)$('chkok').textContent='都核對過，複製紀錄'}
 function presets(){$('prow').hidden=!P.length;$('presets').innerHTML=P.map((p,i)=>`<span class="row" style="gap:2px"><button data-p="${i}">${esc(p.n)}</button><button data-px="${i}" aria-label="刪除 ${esc(p.n)}">×</button></span>`).join('')}
@@ -333,8 +342,15 @@ function watch(){const b=V('base'),h=(k,x)=>[].concat(b[k]||[]).includes(x),s=[]
 function alerts(){const b=V('base'),a=[],on=k=>S.mods.includes(k),i=(m,k,x)=>on(m)&&(V(m)[k]||[]).includes(x),told=!leaving()&&(b.esc||[]).some(x=>x!=='Family / carer'),n=x=>parseFloat(String(x).replace(',','.'));
  const add=(c,m)=>c&&a.push(m+(told||(on('falls')&&(V('falls').nur||[]).includes('Reported to CC on site'))?'':' 紀錄裡還沒有聯絡對象。'));
  add(b.cp==='Chest pain reported'||b.sob==='SOB at rest','胸痛或休息時也喘，需要立即評估；正在發作或病況不穩請撥 000。');
+ // Adult limits: yellow and red zones of the NSW Between the Flags program. They ask for a second look, not a diagnosis.
+ {const hit=[];let red=false;for(const[k,l,lo,hi,u,rl,rh]of[['spo2','SpO2',96,Infinity,'%',91],['rr','RR',11,24,'',6,29],['hr','HR',51,119,'',41,139],['temp','T',35.6,38.4,'°C']]){const x=n(b[k]);if(x<lo||x>hi)hit.push(l+' '+x+u);if(x<rl||x>rh)red=true}
+  for(const[k,l]of[['bp','BP'],['pbl','PBP 躺'],['pbs','PBP 站']]){const[s,d]=(b[k]||[]).map(n);if(s<=100||s>=180)hit.push(l+' 上壓 '+s);if(s<=90||s>=200)red=true;if(d>=s)a.push(l+' 的上壓要比下壓高，請核對數字。')}
+  add(hit.length,hit.join('、')+' 超出一般成人範圍：請再量一次，和病人平常的數值及治療計畫比較，依公司流程處理。'+(red?'數值明顯異常，要立即評估；病況不穩請撥 000。':''))}
  const c=wtc();if(c?.big&&!b.diet)a.push(`體重${c.kg>0?'增加':'減少'} ${Math.abs(c.kg)} kg（${Math.abs(c.pc)}%），請決定是否轉介營養師。`);if(c?.kg>=2)a.push('短時間體重上升也可能是水分滯留，請檢查水腫和呼吸；有心臟或腎臟問題要聯絡醫師。');
- for(const ns of wounds()){const v=V(ns),has=(k,x)=>(v[k]||[]).includes(x),N=wcount()>1?'傷口 '+wno(ns)+'：':'';add(has('inf','Spreading erythema')||has('inf','Fever / systemically unwell')||has('peri','Erythema > 2 cm'),N+'可能是擴散或全身性感染，今天就要聯絡醫師；病況不穩請撥 000。');if(has('inf','No clinical signs of infection')&&(has('peri','Erythema > 2 cm')||v.etype==='Purulent'))a.push(N+'選了「沒有感染徵象」，但也選了大範圍發紅或膿性滲液，請核對。');add(v.prog==='Deteriorating',N+'傷口惡化，需要重新評估或轉介。');if(v.type==='Arterial ulcer'&&v.comp==='Applied as per care plan')a.push(N+'動脈性潰瘍卻記錄了加壓，請立即確認。')}
+ for(const ns of wounds()){const v=V(ns),has=(k,x)=>(v[k]||[]).includes(x),N=wcount()>1?'傷口 '+wno(ns)+'：':'';add(has('inf','Spreading erythema')||has('inf','Fever / systemically unwell')||has('peri','Erythema > 2 cm'),N+'可能是擴散或全身性感染，今天就要聯絡醫師；病況不穩請撥 000。');if(has('inf','No clinical signs of infection')&&(has('peri','Erythema > 2 cm')||v.etype==='Purulent'))a.push(N+'選了「沒有感染徵象」，但也選了大範圍發紅或膿性滲液，請核對。');add(v.prog==='Deteriorating',N+'傷口惡化，需要重新評估或轉介。');{const i=wno(ns)-1,flags=((i===(S.dw||0)?S.d:S.dd?.[i])?.flags||[]).filter(x=>/allergy|Iodine|Fragile/.test(x)),signs=(v.inf||[]).some(x=>!none(x));
+   // Unknown answers count as harmless here, so only a clear conflict is shown.
+   for(const id of['film','hydrocolloid','hydrogel','tulle','cadex','inadine','silcontact','silfoam','silver'])if((v.prim||[]).includes(D[id].n)){const why=(v.tissue?.length?v.tissue:['']).map(tissue=>bad(id,{type:v.type,tissue,exudate:'Low',infection:signs?'Local signs':'No signs',depth:'Shallow',perfusion:'Confirmed adequate',heel:'No',flags})).find(Boolean);if(why)a.push(N+D[id].n+' 可能不適合：'+why+'，請核對。')}}
+  if(v.type==='Arterial ulcer'&&v.comp==='Applied as per care plan')a.push(N+'動脈性潰瘍卻記錄了加壓，請立即確認。')}
  {const v=V('base'),g=n(v.bgl);add(g<4,'血糖低於 4.0 mmol/L：立即依低血糖流程處理並複測。意識不清或無法吞嚥請撥 000。');add(g>15,'血糖高於 15 mmol/L：依治療計畫檢查酮體，不適時立即聯絡醫師。');if(g<4&&!v.bglr)a.push('還沒有填複測血糖。')}
  if(on('stoma')){const v=V('stoma');add(/^(Dusky|Black)/.test(v.col),'造口暗紫或發黑：可能缺血，需要緊急外科評估。');add(i('stoma','outp','Nil output'),'造口沒有排出：可能阻塞；合併腹痛、腹脹或嘔吐要立即送醫。');add(n(v.vol)>2000,'24 小時排出量超過 2000 mL：有脫水風險，今天就要聯絡醫師或造口護理師。')}
  if(on('renal')){const v=V('renal');add(avf(v)&&(/absent|weak/.test(v.thr)||v.bru==='Bruit absent'),'瘻管震顫或雜音消失、變弱：可能栓塞，立即聯絡透析單位。');add(i('renal','site','Bleeding'),'透析通路出血：直接加壓；大量或止不住請撥 000。');add(['Redness','Swelling','Pain','Discharge'].some(x=>i('renal','site',x)),'透析通路可能感染，今天就聯絡透析單位。');if(avf(v)&&(b.bl||/\bBP\b/i.test(b.obs))&&!v.prec)a.push('有瘻管又記錄了抽血或血壓，請確認沒有用瘻管那隻手，並點選手臂保護。')}
@@ -356,7 +372,7 @@ const rich=(t,br)=>t.split('\n').map(l=>{if(l.trim()==='PLAN')return`<b><u>${esc
 let shown=null;const note=()=>S.edit??gen(),paint=t=>{shown=t;$('out').innerHTML=rich(t,'\n')};
 function out(){const pd=pend(),bb=V('base');if(!bb.regm){const x=pcaw(bb)?regime():'',i=$('n-base-reg');if(x)bb.reg=x;else delete bb.reg;if(i&&i.value!==x)i.value=x}
  document.querySelectorAll('#form [data-n=base] fieldset').forEach(x=>x.classList.toggle('df',!!S.def?.[x.dataset.f]));
- $('chk').hidden=!pd.length;$('chkl').innerHTML=pd.length?`還有 ${pd.length} 項預設答案沒有核對：${NS.base.filter(f=>S.def[f[0]]).map(f=>esc([].concat(V('base')[f[0]]).join(', '))).join('、')}`:'';
+ $('chk').hidden=!held();$('chkl').innerHTML=pd.length?`還有 ${pd.length} 項預設答案沒有核對：${NS.base.filter(f=>S.def[f[0]]).map(f=>esc([].concat(V('base')[f[0]]).join(', '))).join('、')}`:'';
  const g=gen(),txt=S.edit??g,a=alerts(),w=watch();if(shown!==txt)paint(txt);$('out').classList.toggle('none',!txt);$('edited').hidden=S.edit===null;$('alerts').innerHTML=a.length?`<div class="stop"><ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'';
  {const k=skipped();$('skip').hidden=!leaving();$('skip').textContent='今天出院，PLAN 只寫出院這一句。'+(k.length?'這些已選的計畫先不寫，取消出院就會恢復：'+k.join('；').replace(/\n/g,'；'):'')}
  $('watch').hidden=!w.length||leaving();$('watch').innerHTML=(w.length?`<button id="addw">把異常加入 PLAN 追蹤：${w.join(', ')}</button>`:'');
@@ -366,8 +382,8 @@ function out(){const pd=pend(),bb=V('base');if(!bb.regm){const x=pcaw(bb)?regime
  for(const k in DD){const e=$('dd-'+k)?.querySelector('.sel');if(e){const x=DD[k][1].flatMap(q=>V('base')[q]||[]).filter(Boolean);e.textContent=x.length?x.join(', '):DD[k][3]||'需要才點開';e.classList.toggle('on',!!x.length)}}
  document.querySelectorAll('#form [data-k=wk]').forEach(c=>{c.firstChild.textContent=wkText(c.dataset.o)});
  navState();cards();$('miss').textContent=g?(e.length?'還沒填，不會出現在紀錄裡：'+[...new Set(e)].join('、'):'重點項目都填了。'):'';$('pt').setAttribute('aria-pressed',S.pt!==false);$('blank').hidden=!txt.includes('___');
- const has=!!txt.trim()&&!pd.length,sent=has&&copied===txt;$('flow').querySelectorAll('li').forEach((l,n)=>l.className=[has?'done':'now',sent?'done':has?'now':'',sent?'now':''][n]);$('f1').textContent=filled?`已填 ${filled} / ${stops} 項`:'今天看到、做過的';
- $('copy').disabled=!txt.trim();$('copy').hidden=!!pd.length;bar();save()}
+ const has=!!txt.trim()&&!held(),sent=has&&copied===txt;$('flow').querySelectorAll('li').forEach((l,n)=>l.className=[has?'done':'now',sent?'done':has?'now':'',sent?'now':''][n]);$('f1').textContent=filled?`已填 ${filled} / ${stops} 項`:'今天看到、做過的';
+ $('copy').disabled=!txt.trim();$('copy').hidden=held();sentNow=sent;$('clear').classList.toggle('go',sent);bar();save()}
 const optBtn=(kind,id,x,top,on,body)=>`<button type="button" id="${kind}-${id}" data-${kind}="${id}" aria-pressed="${on}">${top?'<span class="tag">優先考慮</span> ':''}${B.includes(id)?'<span class="tag">有帶</span>':''}<b>${x.n} <span class="z">${x.z}</span></b>${body}</button>`;
 // Step 3 follows the chosen primary dressing, or the first suggestion until one is chosen.
 function outerPanel(d,r){const p=r.pick.find(q=>q.id===d.prim)||r.pick[0],o=p.out,x=D[p.id],all=[...o.cover,...o.fix],av=Object.keys(OUT).filter(k=>k!=='none'&&k!==p.id&&!all.includes(k)&&(!o.self||fragile(d))).map(k=>[k,badOut(k,d,p.id)]).filter(q=>q[1]),
@@ -375,12 +391,14 @@ function outerPanel(d,r){const p=r.pick.find(q=>q.id===d.prim)||r.pick[0],o=p.ou
  sel=(d.out||[]).map(k=>OUT[k].z),show=sel.length?sel:[OUT[o.cover[0]].z,...(o.cover[0]==='none'&&!o.self?[]:o.fix.slice(0,1).map(k=>OUT[k].z))];
  return`<h3 class="solh">③ 外層 <span class="z">Secondary dressing</span></h3><p class="s">配合 ${x.n}（${x.z}）。可以選多個。</p>${o.maybe?'<p class="s"><b>有黏邊的款式不需要外層；沒有黏邊的，選一種固定方式。</b></p>':''}<h4>${o.cover[0]==='none'?'要不要外層':'蓋上什麼'}</h4>${cards(o.cover)}${o.fix.length?`<h4>用什麼固定</h4>${cards(o.fix)}`:''}${av.length?`<p class="s"><b>外層避免：</b>${av.map(([k,w])=>`${OUT[k].z}（${w}）`).join('、')}</p>`:''}
  <div class="lay"><div class="o">外層<span>${show.join(' + ')}</span></div><div class="p">內層<span>${x.z}</span></div><div class="w" style="background:${TC[d.tissue]};color:${/Epith|Slough|Closed|Hyper/.test(d.tissue)?'#2b0f10':'#fff'}">傷口<span>${cut(TIS.find(t=>cut(t)[0]===d.tissue))[1]}</span></div></div>`}
-function dres(){const d=S.d,need=DF.slice(0,4).filter(f=>!d[f[0]]);const el=$('dres'),nx=need[0]?.[0];
- $('dflow').innerHTML=DF.slice(0,4).map((f,i)=>`<li class="${d[f[0]]?'done':f[0]===nx?'now':''}"><button type="button" data-q="${f[0]}"><i>${d[f[0]]?'&#10003;':i+1}</i><b>${['類型','組織','滲液','感染'][i]}</b>${d[f[0]]?esc(cut(f[3].find(o=>cut(o)[0]===d[f[0]]))[1].split(/[、，]/)[0].slice(0,8)):'未選'}</button></li>`).join('')+`<li class="${nx?'':'now'}"><button type="button" data-q=""><i>5</i><b>建議</b>${nx?'':'已出現'}</button></li>`;
+// The questions that must be answered before any advice is shown.
+const asked=d=>DF.filter(f=>/^(type|tissue|exudate|infection|depth|heel)$/.test(f[0])&&(!f[4]?.if||f[4].if(d)));
+function dres(){const d=S.d,need=asked(d).filter(f=>!d[f[0]]);const el=$('dres'),nx=need[0]?.[0];
+ $('dflow').innerHTML=DF.slice(0,5).map((f,i)=>`<li class="${d[f[0]]?'done':f[0]===nx?'now':''}"><button type="button" data-q="${f[0]}"><i>${d[f[0]]?'&#10003;':i+1}</i><b>${['類型','組織','滲液','感染','深度'][i]}</b>${d[f[0]]?esc(cut(f[3].find(o=>cut(o)[0]===d[f[0]]))[1].split(/[、，]/)[0].slice(0,8)):'未選'}</button></li>`).join('')+`<li class="${nx?'':'now'}"><button type="button" data-q=""><i>6</i><b>建議</b>${nx?'':'已出現'}</button></li>`;
  if(need.length){el.innerHTML=`<div class="card">還需要選：${need.map(f=>cut(f[1])[1]).join('、')}</div>`;bar();save();return}
  const r=recommend(d);if(d.sol&&!r.sol.includes(d.sol))delete d.sol;if(d.prim&&!r.pick.some(p=>p.id===d.prim))delete d.prim;if(d.out){const o=(r.pick.find(p=>p.id===d.prim)||r.pick[0])?.out;d.out=o?d.out.filter(k=>[...o.cover,...o.fix].includes(k)):[]}
  el.innerHTML=(r.stop.length?`<div class="stop">先處理這些<ul>${r.stop.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'')+
- `<div class="sols"><h3>① 清洗液 <span class="z">Solution</span></h3>`+(r.sol.length?`<p class="s">點選實際用的，會寫進 SKIN。</p>${r.sol.map((k,i)=>`<button type="button" id="sol-${k}" data-sol="${k}" aria-pressed="${d.sol===k}">${i?'':'<span class="tag">優先考慮</span>'}<b>${SOL[k].n} <span class="z">${SOL[k].z}</span></b><span><b>適合：</b>${SOL[k].use}</span><span><b>用法：</b>${SOL[k].how}</span><span><b>不能用／注意：</b>${SOL[k].no}</span></button>`).join('')}`:`<p>${r.clean[0].startsWith('乾焦痂')?'這個傷口先不要清洗，保持乾燥。':'先止血，暫時不要沖洗。'}</p>`)+(r.sol.length?`<label class="lab" for="solo">Other 其他清洗液</label><input id="solo" maxlength="60" placeholder="用英文輸入，例如 sterile water" value="${esc(d.solo||'')}">`:'')+`</div><h3 class="solh">② 內層敷料 <span class="z">Primary dressing</span></h3>`+
+ `<div class="sols"><h3>① 清洗液 <span class="z">Solution</span></h3>`+(r.sol.length?`<p class="s">點選實際用的，會寫進 SKIN。</p>${r.sol.map((k,i)=>`<button type="button" id="sol-${k}" data-sol="${k}" aria-pressed="${d.sol===k}">${i?'':'<span class="tag">優先考慮</span>'}<b>${SOL[k].n} <span class="z">${SOL[k].z}</span></b><span><b>適合：</b>${SOL[k].use}</span><span><b>用法：</b>${SOL[k].how}</span><span><b>不能用／注意：</b>${SOL[k].no}</span></button>`).join('')}`:`<p>${r.clean[0].startsWith('乾焦痂')?'這個傷口先不要清洗，保持乾燥。':'先止血，暫時不要沖洗。'}</p>`)+(r.sol.length?`<label class="lab" for="solo">Other 其他清洗液</label><input id="solo" autocomplete="off" maxlength="60" placeholder="用英文輸入，例如 sterile water" value="${esc(d.solo||'')}">`:'')+`</div><h3 class="solh">② 內層敷料 <span class="z">Primary dressing</span></h3>`+
  (r.pick.length?`<p class="s">點選要用的內層敷料。</p>`+r.pick.map((p,i)=>{const x=D[p.id];return optBtn('prim',p.id,x,!i,d.prim===p.id,`<span>例如 ${x.ex}</span><span><b>適合：</b>${x.use}</span><span><b>更換：</b>${x.wear}${inf(d)?'。有感染徵象，請增加檢查頻率':''}</span><span><b>避免：</b>${x.no}</span>`)}).join('')+outerPanel(d,r):'<div class="card">這個組合沒有合適的一般敷料，請聯絡傷口專科護理師。</div>')+
  `<p style="margin-top:16px"><button id="use" class="go" data-use="1">${d.prim||d.out?.length||d.sol||(d.solo||'').trim()?'把選好的寫進 SKIN':'只把傷口狀況寫進 SKIN'}</button></p><div class="blk"><b>清洗傷口</b><ul>${r.clean.map(x=>`<li>${x}</li>`).join('')}</ul></div>`+(r.tips.length?`<div class="blk"><b>照護重點</b><ul>${r.tips.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'')+
  (r.avoid.length||r.avoidSol.length?`<div class="blk"><b>這次避免</b><ul>${r.avoidSol.map(([i,w])=>`<li>${SOL[i].n}：${w}</li>`).join('')}${r.avoid.map(([i,w])=>`<li>${D[i].n}：${w}</li>`).join('')}</ul></div>`:'');bar();save()}
@@ -393,9 +411,10 @@ function delWound(i){const n=wcount(),b=V('base'),v=[...Array(n).keys()].map(k=>
  let t=S.dw||0;if(t>i||t===n-1)t=Math.max(0,t-1);S.d=d[t]||blank().d;S.dw=t;S.dd=d}
 const wsum=ns=>[V(ns).type,(V(ns).loc||'').trim()].filter(Boolean).join(', ')||'還沒填';
 function dwho(){const W=wounds(),used=W.length>1||W.some(ns=>V(ns).type||V(ns).loc);$('dwho').hidden=!used;$('dwho').innerHTML=used?`<span class="lab">現在選的是哪個傷口？</span><div class="opts md">${W.map((ns,i)=>`<button type="button" data-w="${i}" aria-pressed="${i===(S.dw||0)}">傷口 ${i+1}<span class="z">${esc(wsum(ns))}</span></button>`).join('')}${W.length<MAXW?'<button type="button" data-w="new">＋ 新傷口</button>':''}</div>`:''}
-function dform(){dwho();$('dform').innerHTML=DF.map(f=>field(f,S.d,'d-')).join('');dres()}
+function dform(){dwho();$('dform').innerHTML=DF.map(f=>field(f,S.d,'d-')).join('');heel();dres()}
+function heel(){$('dform').querySelector('[data-f=heel]').hidden=!asked(S.d).some(f=>f[0]==='heel')}
 function lib(){const q=$('q').value.trim().toLowerCase();$('lib').innerHTML=Object.entries(D).filter(([,d])=>Object.values(d).join(' ').toLowerCase().includes(q)).map(([i,d])=>`<div class="card"><h3 style="margin-top:0">${d.n}<span class="z">${d.z}</span></h3><p class="s">例如 ${d.ex}</p><p><b>適合：</b>${d.use}</p><p><b>避免：</b>${d.no}</p><p><b>更換：</b>${d.wear}</p><button id="bag-${i}" data-bag="${i}" aria-pressed="${B.includes(i)}">${B.includes(i)?'有帶':'標示為有帶'}</button></div>`).join('')||'<p>找不到符合的敷料。</p>'}
-function bar(){const b=$('bar');b.hidden=view==='library';b.innerHTML=view==='note'?`<button data-go="noteside">看紀錄</button>${SIMPLE&&waiting().length?`<button class="go" data-next="1">檢查下一段</button>`:`<button class="go" data-copy="1" ${$('copy').disabled?'disabled':''}>複製紀錄</button>`}`:`<button class="go" data-go="dside">看建議</button>`}
+function bar(){const b=$('bar');b.hidden=view==='library';b.innerHTML=view==='note'?`<button data-go="noteside">看紀錄</button>${SIMPLE&&waiting().length?`<button class="go" data-next="1">檢查下一段</button>`:sentNow?'<button class="go" data-clear="1">清除，寫下一位</button>':`<button class="go" data-copy="1" ${$('copy').disabled?'disabled':''}>複製紀錄</button>`}`:`<button class="go" data-go="dside">看建議</button>`}
 function route(){const h=location.hash.slice(1);view=['note','dressing','library'].includes(h)?h:'note';for(const k of['note','dressing','library'])$('p-'+k).hidden=k!==view;document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(view==='library')lib();if(view==='dressing'){dwho();dres()}bar()}
 function go(v){location.hash=v;route();scrollTo(0,0)}
 function all(){form();dform();route()}
@@ -406,7 +425,7 @@ function toggle(b,obj){const k=b.dataset.k,o=b.dataset.o;
 const clip=t=>`<div style="font-family:Arial,sans-serif;font-size:11pt">${rich(t,'<br>')}</div>`;
 async function copy(){if(SIMPLE&&waiting().length){nextSec();return toast('先檢查完每一段，再複製')}if(pend().length){$('chk').scrollIntoView({block:'center'});$('chkok').focus({preventScroll:true});return toast('先核對預設答案，再複製')}
  const t=note(),done=m=>{copied=t;out();toast(m)};
- try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([clip(t)],{type:'text/html'}),'text/plain':new Blob([t],{type:'text/plain'})})]);return done('已複製，貼上前請核對')}catch{}
+ try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([clip(t)],{type:'text/html'}),'text/plain':new Blob([t],{type:'text/plain'})})]);return done('已複製，請核對。貼好後按「清除，寫下一位」')}catch{}
  try{await navigator.clipboard.writeText(t);return done('已複製，但沒有粗體和底線')}catch{}
  $('out').focus();getSelection().selectAllChildren($('out'));toast('無法自動複製，已選取文字，請手動複製')}
 $('form').addEventListener('toggle',e=>{const k=e.target.dataset?.dd;if(k)ddOpen[k]=e.target.open},true);
@@ -421,14 +440,14 @@ $('form').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  else if(b.dataset.o!=null){const v=V(nsOf(b)),k=b.dataset.k,o=b.dataset.o;
   // The first tap on a default answer confirms it; a second tap takes it away.
   if(nsOf(b)==='base'&&S.def?.[k]){if(b.getAttribute('aria-pressed')==='true'){delete S.def[k];return out()}if(b.dataset.m&&!v[k].includes(o)&&!WITH[k]?.includes(o))v[k]=[];delete S.def[k]}
-  toggle(b,v);
+  const before=nsOf(b)==='base'&&CLASH[k]&&structuredClone(S);toggle(b,v);const clashed=before&&clash(k,before);
   // "Nil issues noted" stands alone in CVS/RESP: it replaces the other answers, and any of them replaces it.
   if(k==='cvn'&&v.cvn){const old=structuredClone({...S,v:{...S.v,base:{...v,cvn:undefined}}}),had=[...CVS,'sobd'].filter(q=>v[q]?.length&&!S.def?.[q]);if(had.length){for(const q of had)delete v[q];settle();const y=scrollY;form();scrollTo(0,y);$(b.id)?.focus({preventScroll:true});return toast('CVS/RESP 其他答案已換成 Nil issues noted',()=>{S=old;form()})}}
   if(CVS.includes(k)&&v[k]&&v.cvn){delete v.cvn;$('form').querySelector('[data-k=cvn]').setAttribute('aria-pressed',false)}
   if(k==='shd')v.shdm=1;else if(omnic(v)&&(!v.shd||k==='con'&&!v.shdm)&&/^(omn|con|shby|sh|visit)$/.test(k)){v.shd=incon(v)?'x3/7':'x2/7';delete v.shdm;$('form').querySelectorAll('[data-k=shd]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.o===v.shd))}
   if(pcaw(v)&&!v.wdq&&/^(pac|wpca)$/.test(k))$('n-base-wdq').value=v.wdq='3';
   if(k==='pain'&&!hurts(v))delete v.pscore;
-  if(settle()||k==='pain'){const y=scrollY,id=b.id;form();scrollTo(0,y);$(id)?.focus({preventScroll:true})}
+  if(settle()||clashed||k==='pain'){const y=scrollY,id=b.id;form();scrollTo(0,y);$(id)?.focus({preventScroll:true})}
   if(b.dataset.k==='fall')return fallPicked(v);
   if(b.dataset.k==='wk'){if(v.wk)v.wday=WDAY[v.wk];else delete v.wday;$('form').querySelectorAll('[data-k=wday]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.o===v.wday))}out()}
  else if(b.dataset.q){const v=V('base');v.more=[(v.more||'').trim(),Q[b.dataset.q]].filter(Boolean).join('\n');$('n-base-more').value=v.more;out()}
@@ -448,7 +467,7 @@ $('nq').addEventListener('input',navMap);
 $('jump').addEventListener('keydown',e=>{if(e.key==='Escape'&&$('jump').classList.contains('open')){navOpen(false);$('nopen').focus()}else if(e.key==='Enter'&&e.target.id==='nq'&&$('nq').value.trim()){e.preventDefault();$('nmap').querySelector('button')?.click()}});
 $('watch').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return; const b=V('base'),o=[...(b.mon||[])],y=scrollY;b.mon=[...o,...watch()];form();scrollTo(0,y);toast('已加入追蹤',()=>{b.mon=o;form()})});
 $('dwho').addEventListener('click',e=>{const w=e.target.closest('[data-w]')?.dataset.w;if(!w)return;const old=structuredClone(S);pickWound(w==='new'?addWound():+w);if(w==='new')form();dform();if(w==='new')toast('已加入傷口 '+wcount(),()=>{S=old;all()});$('dwho').querySelector('[aria-pressed=true]').focus({preventScroll:true})});
-$('dform').addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b)return;toggle(b,S.d);for(const[k,x]of[['depth','Shallow'],['perfusion','Not assessed']])if(!S.d[k]){S.d[k]=x;dform()}dres()});
+$('dform').addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b)return;toggle(b,S.d);if(!S.d.perfusion){S.d.perfusion='Not assessed';dform()}heel();dres()});
 // Reporting a recent fall opens the fall questions; taking it back closes them if nothing was filled in.
 function fallPicked(v){const y=scrollY,f=V('falls'),had=S.mods.includes('falls'),yes=v.fall==='Recent fall reported',empty=!Object.keys(f).some(k=>k!=='h'&&f[k]?.length);let add=false;
  if(yes){f.h='Fall reported';if(!had){S.mods.push('falls');add=true}}else if(had&&empty){delete f.h;S.mods=S.mods.filter(x=>x!=='falls')}
@@ -464,7 +483,7 @@ $('out').addEventListener('copy',e=>{const t=getSelection().toString();if(!t)ret
 $('regen').onclick=()=>{const o=S.edit;S.edit=null;out();toast('已重新產生',()=>{S.edit=o;out()})};
 $('copy').onclick=copy;$('chkok').onclick=()=>{if(SIMPLE&&nextSec())return;S.def={};out();copy()};
 $('defs').onclick=()=>{const y=scrollY;NODEF=!NODEF;put(LS,'cn-nodef',NODEF);if(NODEF)dropDef(...pend());else addDef();form();scrollTo(0,y);toast(NODEF?'已拿掉還沒確認的預設答案，下次也從空白開始':'已選好預設答案，請逐段核對')};$('pt').onclick=()=>{S.pt=S.pt===false;out()};
-$('clear').onclick=()=>{const o=structuredClone(S);fresh();S.pt=o.pt;all();scrollTo(0,0);toast('已清除紀錄與敷料選項',()=>{S=o;all()})};
+$('clear').onclick=()=>{const o=structuredClone(S);copied=null;fresh();S.pt=o.pt;all();scrollTo(0,0);toast('已清除紀錄與敷料選項',()=>{S=o;all()})};
 $('dflow').addEventListener('click',e=>{const b=e.target.closest('button');if(b)(b.dataset.q?$('dform').querySelector(`[data-f=${b.dataset.q}]`):$('dside')).scrollIntoView()});
 $('dclear').onclick=()=>{const o=S.d;S.d=blank().d;dform();toast('已清除',()=>{S.d=o;dform()})};
 $('dres').addEventListener('input',e=>{if(e.target.id!=='solo')return;S.d.solo=e.target.value;if(S.d.solo.trim()){delete S.d.sol;$('dres').querySelectorAll('[data-sol]').forEach(b=>b.setAttribute('aria-pressed',false))}save()});
@@ -472,10 +491,10 @@ $('dres').addEventListener('click',e=>{const q=e.target.closest('[data-sol]')?.d
  const m=e.target.closest('[data-prim]')?.dataset.prim,k=e.target.closest('[data-out]')?.dataset.out;
  if(m){if(S.d.prim===m)delete S.d.prim;else S.d.prim=m;dres();return $('prim-'+m).focus({preventScroll:true})}
  if(k){const a=S.d.out||[];S.d.out=a.includes(k)?a.filter(q=>q!==k):k==='none'?['none']:[...a.filter(q=>q!=='none'),k];dres();return $('out-'+k).focus({preventScroll:true})}
- const u=e.target.closest('[data-use]')?.dataset.use;if(!u)return;const d=S.d,old=structuredClone(S);if(!S.mods.includes('wound'))S.mods.push('wound');S.edit=null;const at=Math.min(S.dw||0,wcount()-1),wns0=wns(at),v=V(wns0);v.type=d.type;v.exudate=d.exudate;v.tissue=[d.tissue];if(d.infection==='No signs')v.inf=['No clinical signs of infection'];else v.inf=(v.inf||[]).filter(x=>!none(x));if(D[d.prim])v.prim=[D[d.prim].n];const secs3=(d.out||[]).map(q=>OUT[q].n);if(secs3.length)v.secm=secs3;const so=SOL[d.sol],oth=(d.solo||'').trim(),dry=recommend(d).sol.length===0;if(so||oth){delete v.cl;delete v.clo;if(so)v.cl=so.n;else v.clo=oth}form();go('note');jump(secs().findIndex(x=>x[0]===wns0));toast((wcount()>1?'傷口 '+(at+1)+'：':'')+(d.infection==='No signs'?'已寫進 SKIN，請補上位置、大小'+(so||oth||dry?'':'、清洗液')+(d.prim||!recommend(d).pick.length?'':'、敷料')+(secs3.length||!recommend(d).pick.length?'':'、外層'):'已寫進 SKIN，請點選看到的感染徵象'),()=>{S=old;all()})});
+ const u=e.target.closest('[data-use]')?.dataset.use;if(!u)return;const d=S.d,old=structuredClone(S);if(!S.mods.includes('wound'))S.mods.push('wound');const at=Math.min(S.dw||0,wcount()-1),wns0=wns(at),v=V(wns0);v.type=d.type;v.exudate=d.exudate;v.tissue=[d.tissue];if(d.infection==='No signs')v.inf=['No clinical signs of infection'];else v.inf=(v.inf||[]).filter(x=>!none(x));if(D[d.prim])v.prim=[D[d.prim].n];const secs3=(d.out||[]).map(q=>OUT[q].n);if(secs3.length)v.secm=secs3;const so=SOL[d.sol],oth=(d.solo||'').trim(),dry=recommend(d).sol.length===0;if(so||oth){delete v.cl;delete v.clo;if(so)v.cl=so.n;else v.clo=oth}if(S.ok)delete S.ok[wns0];form();go('note');if(S.edit!==null){$('edited').scrollIntoView({block:'center'});return toast('你改過紀錄的文字，所以敷料還沒有寫進去',()=>{S=old;all()})}jump(secs().findIndex(x=>x[0]===wns0));toast((wcount()>1?'傷口 '+(at+1)+'：':'')+(d.infection==='No signs'?'已寫進 SKIN，請補上位置、大小'+(so||oth||dry?'':'、清洗液')+(d.prim||!recommend(d).pick.length?'':'、敷料')+(secs3.length||!recommend(d).pick.length?'':'、外層'):'已寫進 SKIN，請點選看到的感染徵象'),()=>{S=old;all()})});
 $('lib').addEventListener('click',e=>{const i=e.target.closest('[data-bag]')?.dataset.bag;if(!i)return;B=B.includes(i)?B.filter(x=>x!==i):[...B,i];const ok=put(LS,'cn-bag',B);lib();$('bag-'+i).focus();if(!ok)toast('這個瀏覽器不允許儲存')});
 $('q').addEventListener('input',lib);
-$('bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.copy)copy();else if(b.dataset.next)nextSec();else $(b.dataset.go).scrollIntoView()});
+$('bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.clear)$('clear').click();else if(b.dataset.copy)copy();else if(b.dataset.next)nextSec();else $(b.dataset.go).scrollIntoView()});
 addEventListener('hashchange',()=>{const was=view;route();if(view!==was)scrollTo(0,0)});
 // Simple view: tap a sentence to open its question, pick an answer and it closes again.
 // The form may have been drawn again since the tap, so the card is found by its name.
