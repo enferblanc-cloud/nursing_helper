@@ -454,35 +454,40 @@ for (const full of [false, true]) test(`blood taken has a typed drop-off, left o
   await context.close();
 });
 
-for (const full of [false, true]) test(`pain at rest and when mobilising are separate, ${full ? 'full' : 'simple'} view`, async () => {
+for (const full of [false, true]) test(`pain has one place and two scores, ${full ? 'full' : 'simple'} view`, async () => {
   const {context, page, problems} = await open({width: 340, height: 780}, {full});
-  const show = async k => { if (!full && !await page.isVisible(`#form [data-h=CNS] [data-k=${k}]`)) await page.click(`#form [data-h=CNS] [data-ch=${k}]`); };
+  const show = async () => { if (!full && !await page.isVisible('#form [data-h=CNS] [data-k=pain]')) await page.click('#form [data-h=CNS] [data-ch=pain]'); };
   assert.doesNotMatch(await note(page), /pain/i);
-  await show('pmob');
-  await page.click('#form [data-h=CNS] [data-k=pmsc][data-o="7"]');
-  assert.equal(await page.getAttribute('#form [data-k=pmob][data-o="Reports pain when mobilising"]', 'aria-pressed'), 'true');
-  await page.fill('#n-base-pmloc', 'R knee');
-  assert.match(await note(page), /Reports pain when mobilising 7\/10 to R knee\./);
-  assert.doesNotMatch(await note(page), /at rest/);
-  await show('pain');
-  await page.click('#form [data-k=pain][data-o="Reports pain at rest"]');
+  await show();
+  assert.equal(await page.isVisible('#form [data-f=pmsc]'), false);
+  await page.click('#form [data-h=CNS] [data-k=pain][data-o="Reports pain"]');
+  assert.deepEqual(await page.$$eval('#form [data-h=CNS] [data-f]', l => l.filter(e => e.offsetParent).map(e => e.dataset.f).filter(k => /^p/.test(k))), ['pain', 'plocd', 'pscore', 'pmsc']);
+  await page.fill('#n-base-plocd', 'R knee');
+  assert.match(await note(page), /Reports pain to R knee\.(\n|$)/);
+  await page.click('#form [data-k=pmsc][data-o="7"]');
+  assert.match(await note(page), /Reports pain to R knee - 7\/10 when mobilising\./);
   await page.click('#form [data-h=CNS] [data-k=pscore][data-o="2"]');
-  assert.match(await note(page), /Reports pain at rest 2\/10\. Reports pain when mobilising 7\/10 to R knee\./);
-  await show('pmob');
-  await page.click('#form [data-k=pmob][data-o="Denied pain when mobilising"]');
-  assert.match(await note(page), /Reports pain at rest 2\/10\./);
-  assert.doesNotMatch(await note(page), /mobilising|7\/10|R knee/);
+  assert.match(await note(page), /Reports pain to R knee - 2\/10 at rest, 7\/10 when mobilising\./);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 340);
+  await show();
+  await page.click('#form [data-h=CNS] [data-k=pain][data-o="Denied pain"]');
+  assert.doesNotMatch(await note(page), /pain|knee|mobilising|7\/10/);
   assert.deepEqual(problems, []);
   await context.close();
 });
 
-test('a draft from before the pain question was split keeps its words', async () => {
-  const draft = base => ({ver: 22, mods: [], v: {base}, d: {}, edit: null});
-  for (const [base, want] of [[{pain: 'Reports pain', pscore: '6', plocd: 'R knee', x_cns: 'Worse at night'}, 'CNS: Reports pain 6/10 to R knee. Worse at night.'], [{pain: 'Denied pain', sleep: 'Poor sleep'}, 'CNS: Poor sleep.']]) {
-    const {context, page, problems} = await open(undefined, {full: true, draft: draft(base)});
+test('drafts from before the pain question changed keep their words', async () => {
+  for (const [ver, base, want] of [
+    [22, {pain: 'Reports pain', pscore: '6', plocd: 'R knee', x_cns: 'Worse at night'}, 'CNS: Reports pain 6/10 to R knee. Worse at night.'],
+    [22, {pain: 'Reports pain', plocd: 'R knee'}, 'CNS: Reports pain to R knee.'],
+    [22, {pain: 'Denied pain', sleep: 'Poor sleep'}, 'CNS: Poor sleep.'],
+    [23, {pain: 'Reports pain at rest', pscore: '2', plocd: 'R knee', pmob: 'Reports pain when mobilising', pmsc: '7', pmloc: 'R knee'}, 'CNS: Reports pain to R knee - 2/10 at rest, 7/10 when mobilising.'],
+    [23, {pain: 'Denied pain at rest', pmob: 'Reports pain when mobilising', pmsc: '7', pmloc: 'L hip'}, 'CNS: Reports pain to L hip - 7/10 when mobilising.'],
+    [23, {pain: 'Denied pain at rest', pmob: 'Denied pain when mobilising', sleep: 'Poor sleep'}, 'CNS: Poor sleep.'],
+  ]) {
+    const {context, page, problems} = await open(undefined, {full: true, draft: {ver, mods: [], v: {base}, d: {}, edit: null}});
     assert.equal((await note(page)).trim(), want);
-    assert.equal(await page.locator('#form [data-h=CNS] [aria-pressed=true]').count(), base.sleep ? 3 : 0);
+    if (base.sleep) assert.equal(await page.getAttribute('#form [data-k=pain][data-o="Denied pain"]', 'aria-pressed'), 'true');
     assert.deepEqual(problems, []);
     await context.close();
   }
