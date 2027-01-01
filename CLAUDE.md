@@ -67,6 +67,7 @@ Fixed wording and behaviour, set by the project owner. Don't rephrase:
 - CVS/RESP `Nil issues noted` is written when all of it is normal. It replaces the separate answers, and the other way round.
 - There is no OBS section. BP, postural BP (PBP), HR, RR, SpO2 and temperature sit in CVS/RESP, and BGL in GIT/RENAL.
 - CNS has NESB with a typed language, then `Requires interpreter`, `Family assists in interpretation` or `Pt can communicate in simple English`. Pain is two questions, `Pain at rest` and `Pain when mobilising`, each with its own answer, score and typed place: `Reports pain when mobilising 7/10 to R knee`. Only the part with pain is written. The wound location is one typed box.
+- IDC and SPC, in this order: `Insertion site - clean and intact.` `Urine - clear and in yellow colour.` `Bag last changed on (date).` Problems use the same form, such as `Urine - cloudy and sediment`.
 - Appetite is good, fair or poor. Poor asks about supplements and a dietitian.
 - Walking aids include SPS, crutches, 2WF, 4WF, Sara Stedy and hoist. Sara Stedy or hoist clears `Indep` and asks for the level.
 - PLAN: `Weekly weight on Thu on Service scale` (written by default, left out on the day of discharge) / `Weekly weight on Tue on own scale`; `Next wound dx due on (date)`. A dressing change is by the nurse unless the patient or family is picked.

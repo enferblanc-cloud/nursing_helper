@@ -487,3 +487,16 @@ test('a draft from before the pain question was split keeps its words', async ()
     await context.close();
   }
 });
+
+test('catheter findings are written the way the owner asked', async () => {
+  const draft = idc => ({ver: 23, mods: ['idc'], v: {base: {}, idc}, d: {}, edit: null});
+  for (const [idc, want] of [
+    [{ct: 'Suprapubic', sk: ['Clean and intact'], ur: ['Clear yellow'], bagd: '2027-01-01'}, 'SPC in situ. Insertion site - clean and intact. Urine - clear and in yellow colour. Bag last changed on 01/01/2027.'],
+    [{ct: 'Indwelling urethral', sk: ['Redness', 'Discharge'], ur: ['Cloudy', 'Sediment'], bagd: '2027-01-01', bagby: 'by family', bagn: '2027-01-08'}, 'IDC in situ. Insertion site - redness and discharge. Urine - cloudy and sediment. Bag last changed on 01/01/2027 by family. Next bag change due 08/01/2027.'],
+  ]) {
+    const {context, page, problems} = await open(undefined, {full: true, draft: draft(idc)});
+    assert.ok((await note(page)).includes(want), await note(page));
+    assert.deepEqual(problems, []);
+    await context.close();
+  }
+});
