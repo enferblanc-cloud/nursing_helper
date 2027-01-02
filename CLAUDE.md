@@ -96,6 +96,14 @@ Fixed wording and behaviour, set by the project owner. Don't rephrase:
 - `tidy()` expands abbreviations and fixes spelling. `APART` holds real words that must not be corrected into another one.
 - Names, phone numbers, dates of birth, addresses and record numbers stop the reading until they are removed. The check can't find them all.
 
+## One-page preview (previews/inplace, not served, not approved)
+
+- A second try at the previous note, after the owner found the cards no faster. `blanks.js` sorts the old note under the owner's headings and order, keeps its words, and puts a blank in place of whatever may differ today. No cards, lists or keep buttons.
+- An empty blank is copied as `____` with the name of what is missing, never as last time's answer. One tap may repeat words, never a measurement (`__`).
+- History, limits, allergies and resuscitation status (`PAST`, `LIMIT`) are never turned into a blank.
+- A heading the old note lacks gets the owner's usual sentence (`USUAL`) as an outlined blank that must be confirmed. What no rule knows is underlined with dots.
+- `notes.mjs` holds made-up notes with `{{ }}` around what may change; `node previews/inplace/score.mjs B` shows what was missed. `npm run test:paste` covers it. `build.sh <out>` makes the page.
+
 ## Checks on the answers
 
 - `CLASH`: choosing Bed bound (or any level except Indep) or Confused takes out confirmed "independent" answers that no longer fit and reopens their card. Choosing the answer again afterwards keeps it.

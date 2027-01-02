@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "test": "node --test tests/rules.test.mjs",
-    "test:paste": "node --test tests/paste.test.mjs",
+    "test:paste": "node --test tests/paste.test.mjs tests/inplace.test.mjs",
     "test:ui": "node --test tests/app.test.mjs",
     "deploy": "npm test && wrangler deploy"
   },

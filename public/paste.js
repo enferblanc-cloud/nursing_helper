@@ -358,4 +358,4 @@ function readNote(text){
  // A medicine box without a person is only a hint.
  out.set=out.set.filter(x=>{if(x.ns!=='base'||!/^(?:via|pack)$/.test(x.k)||out.set.some(y=>y.ns==='base'&&y.k==='who'))return true;if(x.k==='via')putRef('base.who',got.get('base.via').src);return false});
  return out}
-return{readNote,findPII,dropPII}})();
+return{readNote,findPII,dropPII,tidy}})();
