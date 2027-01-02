@@ -325,7 +325,7 @@ function cards(){if(!SIMPLE)return;const L=secs();let done=0;L.forEach(([ns,h,z,
   const on=G.find(g=>g[0][0]===op)?.map(f=>f[0])||[];e.querySelectorAll('.fs fieldset').forEach(x=>x.classList.toggle('on',on.includes(x.dataset.f)));e.querySelector('.fs').classList.toggle('open',!!on.length);
   e.querySelector('.shut').textContent=ns!=='base'&&stepNext(ns,op)?'下一題 →':'改好了';
   const defs=fs.filter(f=>ns==='base'&&S.def?.[f[0]]).length,any=fs.some(f=>filled(V(ns)[f[0]])),own=fs.some(f=>filled(V(ns)[f[0]])&&!(ns==='base'&&S.def?.[f[0]]));
-  e.querySelector('.okb').textContent=fs.some(f=>carried(ns,f[0])||was(ns,f[0]))?'✓ 核對過了':defs&&(!h||h==='PLAN')?'✓ 沒錯':defs?(own?'✓ 其他都正常':'✓ 都正常'):any?'✓ 好了':'今天沒有';
+  e.querySelector('.okb').textContent=fs.some(f=>carried(ns,f[0])||was(ns,f[0]))||ns==='base'&&PREV?.old.some(x=>x.h===h&&!x.done)?'✓ 核對過了':defs&&(!h||h==='PLAN')?'✓ 沒錯':defs?(own?'✓ 其他都正常':'✓ 都正常'):any?'✓ 好了':'今天沒有';
   if(ok)e.querySelector('.re span').innerHTML=`<strong>${esc(ns==='base'?h||'VISIT':title([ns,h,z]))}</strong>${esc(shut?'Discharge today':parts(ns,fs).join('. ')||(any?'正常，不寫進紀錄':'今天沒有'))}`});
  $('progt').textContent=done===L.length?'全部檢查完了，可以複製紀錄。':`已檢查 ${done} / ${L.length}`;$('prog').firstChild.style.width=100*done/L.length+'%';
  const w=waiting();document.querySelectorAll('#form .sec').forEach((e,i)=>e.classList.toggle('next',i===w[0]?.[0]));if(w.length){$('chkl').textContent=`還有 ${w.length} 段沒檢查`}$('chkok').textContent=w.length?'檢查下一段':'都核對過'}
@@ -544,24 +544,34 @@ function takeIn(text){const r=PASTE.readNote(text),old=structuredClone(S),was=PR
  const drop=k=>{if(S.def?.[k]){delete S.def[k];delete b[k]}};S.last={};
  for(const k of UNSAID)drop(k);for(const k in r.ref)if(k.startsWith('base.'))drop(k.slice(5));
  for(const{ns,k,v}of r.set){if(isW(ns)&&wno(ns)>MAXW)continue;if(ns==='base')drop(k);V(ns)[k]=v;S.last[ns+'.'+k]=1}
- PREV=r;$('ptext').value='';pwarn();$('paste').open=false;all();$('presult').scrollIntoView();
+ PREV=r;r.old=[...r.keep,...r.todo.map(t=>({h:'PLAN',t,kind:'todo',from:[]}))];$('ptext').value='';pwarn();$('paste').open=false;all();$('presult').scrollIntoView();
  toast('已整理成新草稿，請逐項核對',()=>{S=old;PREV=was;all()})}
 const PNAME={name:'姓名',dob:'生日',phone:'電話',email:'電郵',id:'病人號碼',address:'地址'};
 function pwarn(force){const t=$('ptext').value,hit=PASTE.findPII(t),two=(t.match(/^\s*(?:CNS|PLAN)\b/gim)||[]).length>2||(t.match(/^\s*PLAN\b/gim)||[]).length>1;$('pgo').disabled=!t.trim()||!!hit.length||two;
  $('pwarn').innerHTML=two?'<div class="stop">看起來貼了兩份以上的紀錄，請只留最近一份。</div>':hit.length?`<div class="stop">可能有個人資料，請先拿掉：<ul>${hit.map(h=>`<li><b>${PNAME[h.kind]}</b> <span class="raw">${esc(h.t)}</span></li>`).join('')}</ul><div class="row"><button type="button" class="go" id="pdrop">幫我拿掉</button><button type="button" id="pkeep">這些不是個人資料，照樣整理</button></div></div>`:''}
+// Sentences with no question of their own sit in the card of their system, in the nurse's own words, to keep or drop.
+const XKEY={'':'x_visit','CNS':'x_cns','CVS/RESP':'x_cvs','GIT/RENAL':'x_git',MED:'x_med',MOB:'x_mob',SKIN:'x_skin',SOCIAL:'x_social',PATH:'x_path',PLAN:'more'};
+function oldLines(){document.querySelectorAll('#form .sec').forEach(e=>{const box=e.querySelector(':scope>.old'),l=e.dataset.n==='base'&&PREV?PREV.old.map((x,i)=>[x,i]).filter(([x])=>x.h===e.dataset.h&&!x.done):[];if(!l.length)return box?.remove();
+ const html=`<p class="s"><b>上次的原句</b> 要寫進今天的紀錄才按保留</p>`+l.map(([x,i])=>`<div class="ol${x.risk?' risk':''}"><p>${x.risk?'<i>風險</i>':''}${x.kind==='now'?'<i>今天再問</i>':''}<span class="raw">${esc(x.t)}</span></p><div>${x.kind==='now'?`<button type="button" data-old="${i}">看過了</button>`:`<button type="button" class="yes" data-old="${i}" data-keep="1">保留</button><button type="button" data-old="${i}">不要</button>`}</div></div>`).join('');
+ const b=box||document.createElement('div');if(b.dataset.was===html)return;b.className='old';b.dataset.was=html;b.innerHTML=html;if(!box)(e.querySelector(':scope>.sum')||e.querySelector(':scope>h3')).after(b)})}
+$('form').addEventListener('click',e=>{const b=e.target.closest('[data-old]');if(!b)return;const x=PREV.old[b.dataset.old],old=structuredClone(S),y=scrollY;x.done=1;const undo=()=>{S=old;delete x.done;form()};
+ if(!b.dataset.keep){out();return toast(x.kind==='now'?'已看過':'已拿掉這句',undo)}
+ const v=V('base'),k=XKEY[x.h],t=x.t.replace(/[.\s]+$/,'');v[k]=[(v[k]||'').trim().replace(/\.$/,''),t].filter(Boolean).join(k==='more'?'\n':'. ');
+ // The whole sentence replaces the answers that were read out of it, so nothing is said twice.
+ for(const id of x.from)if(S.last?.[id]){const[ns,q]=id.split('.');if(ns==='base'){delete v[q];delete S.last[id]}}
+ if(S.ok)delete S.ok[sk('base',x.h)];form();scrollTo(0,y);toast('已放進「其他」，可以再改',undo)});
 // The list of what came out of the old note, and the old words beside each question.
 function lastSeen(){const e=$('presult');e.hidden=!PREV;document.querySelectorAll('#form fieldset[data-f]').forEach(x=>{const ns=nsOf(x),k=x.dataset.f,o=was(ns,k),l=carried(ns,k);x.classList.toggle('last',l);let p=x.querySelector(':scope>.was');if(!o){p?.remove();return}if(!p){p=document.createElement('p');p.className='was';(x.querySelector(':scope>legend,:scope>.lab')).after(p);p.innerHTML=`<i>上次</i> <span class="raw">${esc(o.join('；'))}</span>`}});
- const left=PREV?Object.keys(PREV.ref).map(id=>id.split('.')).filter(([ns,k])=>(ns==='base'||S.mods.includes(ns)||wounds().includes(ns))&&!filled(V(ns)[k])):[];
+ oldLines();const wait=PREV?PREV.old.filter(x=>!x.done).length:0,left=PREV?Object.keys(PREV.ref).map(id=>id.split('.')).filter(([ns,k])=>(ns==='base'||S.mods.includes(ns)||wounds().includes(ns))&&!filled(V(ns)[k])):[];
  const name=([ns,k])=>(isW(ns)?'傷口'+(wcount()>1?' '+wno(ns):'')+' ':'')+nm(fieldOf(ns,k));
- $('plast').hidden=!left.length;$('plast').innerHTML=left.length?`<b>上次有寫，今天還沒填：</b>${left.map(x=>esc(name(x))).join('、')}`:'';
+ $('plast').hidden=!left.length&&!wait;$('plast').innerHTML=(left.length?`<p><b>上次有寫，今天還沒填：</b>${left.map(x=>esc(name(x))).join('、')}</p>`:'')+(wait?`<p>還有 ${wait} 句上次的原句沒處理，不會寫進紀錄。</p>`:'');
  if(!PREV)return;const item=(ns,k,t,c='')=>`<button type="button" data-ns="${ns}" data-k="${k}" class="${c}"><span class="z">${esc(name([ns,k]))}</span><span class="raw">${esc(t)}</span></button>`,
   block=(h,sub,n,body,c='')=>n?`<div class="pb ${c}"><h4>${h} <em>${n}</em></h4><p class="s">${sub}</p>${body}</div>`:'',
   fold1=(h,n,body)=>n?`<details class="dd" data-h="${h}"${shut.has(h)?' open':''}><summary><b>${h}</b><span class="sel">${n}</span></summary><div>${body}</div></details>`:'',shut=new Set([...e.querySelectorAll('details[open]')].map(d=>d.dataset.h)),
-  mark=u=>{let h=esc(u.t);for(const w of[...u.left].sort((a,b)=>b.length-a.length))h=h.replace(esc(w),()=>`<mark>${esc(w)}</mark>`);return h},
   kept=Object.keys(S.last||{}).map(id=>id.split('.')).filter(([ns,k])=>carried(ns,k)&&!['via','pack','wday','shby','shd','omu'].includes(k)),refs=Object.keys(PREV.ref).map(id=>id.split('.')).filter(([ns])=>ns==='base'||S.mods.includes(ns)||wounds().includes(ns)),ul=a=>`<ul class="raw">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
  e.innerHTML=`<div class="ph"><h3>上次的重點</h3><button type="button" id="pclose">關掉</button></div><div class="pg">`
- +block('上次留給之後的事','出門前先看。不會寫進新紀錄。',PREV.todo.length,ul(PREV.todo.map(esc)),'do')
- +block('沒有完全看懂','畫線的部分沒有帶入，請自己看。',PREV.un.length,ul(PREV.un.map(mark)),'un')
+ +block('風險和界線','自傷、過敏、限水、何時通報等。請看完再出門。',PREV.old.filter(x=>x.risk).length,ul(PREV.old.filter(x=>x.risk).map(x=>esc(x.t))),'risk')
+ +block('上次留給之後的事','出門前先看。要繼續寫的，到 PLAN 按保留。',PREV.todo.length,ul(PREV.todo.map(esc)),'do')
  +block('今天要重新填','只給你參考，不會寫進新紀錄。',refs.length,`<div class="pi">${refs.map(([ns,k])=>item(ns,k,was(ns,k).join('；'),filled(V(ns)[k])?'ok':'')).join('')}</div>`,'again')
  +'</div>'+fold1('已帶入，還沒核對',kept.length,`<div class="pi">${kept.map(([ns,k])=>item(ns,k,k==='who'?medline(V('base').who):k==='sh'?shower(V('base').sh):answer(ns,k,V(ns)[k]))).join('')}</div>`)+fold1('其他沒有帶入的句子',PREV.skip.length,ul(PREV.skip.map(esc)))+'<p class="s">重新整理網頁後，這份重點就會消失。</p>'}
 $('ptext').addEventListener('input',()=>pwarn());

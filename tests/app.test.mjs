@@ -527,7 +527,7 @@ for (const full of [false, true]) test(`adding a section sits at the top and ope
   await context.close();
 });
 
-const OLD = `CNS: Denied pain at rest, pain 5/10 on movement. Confused at times.
+const OLD = `CNS: Denied pain at rest, pain 5/10 on movement. Confused at times. Known schizophrenia. Denies suicidal thoughts.
 MED: Daughter manages meds via Webster-pak.
 MOB: Supervision with 4WF.
 SKIN: Wound: Skin tear to R shin. 2 x 1 cm. Primary dressing: Silicone foam.
@@ -547,6 +547,13 @@ test('previous note: carries over, asks findings again and keeps the old text ou
   assert.match(await page.textContent('#plast'), /疼痛/);
   const kept = await page.evaluate(() => JSON.stringify([{...sessionStorage}, {...localStorage}]));
   assert.doesNotMatch(kept, /5\/10|Bloods|Silicone|Sample/);
+  // Background is written only after a tap; how the patient was that day is never offered.
+  assert.doesNotMatch(text, /schizophrenia|suicidal/);
+  assert.match(await page.textContent('#presult .risk'), /Denies suicidal thoughts/);
+  assert.equal(await page.locator('.ol.risk [data-keep]').count(), 0);
+  await page.click('[data-h=CNS][data-n=base] .ol [data-keep]');
+  assert.match(await note(page), /CNS: .*Known schizophrenia\./);
+  assert.equal(await page.locator('[data-h=CNS][data-n=base] .ol [data-keep]').count(), 0);
   // Checking a card takes the mark away; a changed answer does too.
   assert.ok(await page.locator('[data-h=MOB][data-n=base] .last').count());
   await page.click('[data-h=MOB][data-n=base] .okb');

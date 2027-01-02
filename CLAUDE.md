@@ -91,7 +91,9 @@ Fixed wording and behaviour, set by the project owner. Don't rephrase:
 - A pasted note is read by fixed rules, without AI, and replaces the draft (with undo). The pasted text is cleared at once and what was read (`PREV`) stays in memory only, never in storage.
 - Carried over, marked 上次 until checked (`S.last`): who manages meds, mobility and aid, shower help, who the patient lives with, services, language, continence, catheter and its dates, wound type and place, monitoring and weekly weight.
 - Never carried over, only shown beside the question: pain, readings, how the wound looks, the dressing used, bowels, appetite, mood, skin, falls, opioid counts. The usual answer is taken out when the old note reported a problem.
-- Two different answers, or doubt (`DOUBT`: removed, previously, if, no ...), means nothing is carried over. What the rules can't read is listed, never dropped.
+- Two different answers, or doubt (`DOUBT`: removed, previously, if, no ...), means nothing is carried over. What the rules can't read stays as the nurse's own sentence in the card of its system (`PREV.old`): background gets 保留 / 不要 and goes to that card's Other field, findings of that day only 看過了. It is never dropped silently.
+- Self-harm, allergies, fluid and BP limits, bleeding and the like (`RISK`) are always shown at the top as well.
+- `tidy()` expands abbreviations and fixes spelling. `APART` holds real words that must not be corrected into another one.
 - Names, phone numbers, dates of birth, addresses and record numbers stop the reading until they are removed. The check can't find them all.
 
 ## Checks on the answers
