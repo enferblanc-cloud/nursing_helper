@@ -54,7 +54,8 @@ fieldset legend{float:left;width:100%}fieldset legend+*{clear:both}
 .fl .done i{background:var(--act);border-color:var(--act);color:var(--on)}.fl .done::before,.fl .now::before{background:var(--act)}
 .fl button{all:unset;display:block;width:100%;cursor:pointer;border-radius:12px}.fl button:focus-visible{outline:3px solid var(--sun)}
 /* add-on tiles */
-#mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,148px),1fr));gap:10px;margin:12px 0 28px}
+#mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,148px),1fr));gap:10px;margin:0}
+#addons{margin:0 0 20px;border-color:var(--act);border-radius:20px;background:var(--card)}#addons #mods{padding:4px 14px 14px}
 #mods button{position:relative;display:flex;flex-direction:column;gap:8px;padding:14px;min-height:112px;border-radius:16px}
 #mods .z{display:block;margin:2px 0 0}#mods svg{width:30px;height:30px;color:var(--act)}#mods [aria-pressed=true] svg{color:var(--sun)}
 :root[data-theme=dark] #mods [aria-pressed=true] svg{color:inherit}
@@ -82,7 +83,7 @@ fieldset legend{float:left;width:100%}fieldset legend+*{clear:both}
 #form fieldset{scroll-margin-top:12px;border-radius:8px}
 /* simple view: one small card for each system, with the usual answers already in place */
 .simple #flow,.simple #dfb,.simple #savebox,.simple #miss{display:none}
-.simple .main{display:flex;flex-direction:column}.simple #addons{order:5;margin-top:10px}.simple #mods button{min-height:0;flex-direction:row;align-items:center;gap:8px;font-size:15px}.simple #mods svg{width:24px;height:24px;flex:none}
+.simple .main{display:flex;flex-direction:column}.simple #mods button{min-height:0;flex-direction:row;align-items:center;gap:8px;font-size:15px}.simple #mods svg{width:24px;height:24px;flex:none}
 #intro{display:none}.simple #intro{display:block;margin-bottom:14px}#intro p{margin:0}
 #prog{height:10px;border-radius:9px;background:var(--line);margin:10px 0 4px;overflow:hidden}#prog i{display:block;height:100%;background:var(--sun);transition:width .3s}
 #mode{margin:16px 0 20px;width:100%;text-align:center;order:6}

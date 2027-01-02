@@ -46,7 +46,7 @@ The interface is Traditional Chinese (Taiwan) with English clinical terms, and c
 - The left bar uses short English capitals (VISIT, CNS, IDC) in both languages.
 - Few words, rounded fonts (Chiron GoRound TC and Nunito), soft corners, and the street picture in the header, on phones too.
 - Readings (BP, HR, SpO2, BGL and so on) are never filled in beforehand, and PATH starts empty.
-- 打開完整版 opens the full view and the browser remembers it. There all options stay laid out and work with one tap. Don't hide them in expandable rows. The exceptions are the rarely used groups that are already dropdowns (Education, Communication, D/C handover).
+- 打開完整版 opens the full view and the browser remembers it. There all options stay laid out and work with one tap. Don't hide them in expandable rows. `額外項目` (extra sections) is at the very top in both views, closed until it is tapped; its closed line names the added sections. The other exceptions are the rarely used groups that are already dropdowns (Education, Communication, D/C handover).
 - The nurse uses it on a phone, so check 340 and 390 px first. Nobody should have to fill the note from top to bottom: the left bar (`#jump`) is always in view, lists every system, and shows the questions of the current one. 找項目 opens the whole list with a search. From 1000 px the whole list stays open.
 - Simple enough for a few taps, clean and professional, clear sections and large text. Indigo with apricot. No green.
 - Defaults have a dashed frame until the nurse confirms them. `DEF` applies to both views. `DEFS` adds meal prep, medication, aid, falls and living with family in the simple view only, because each card is meant to be checked there. PATH has no defaults, and PLAN has only the weekly weight.
@@ -63,10 +63,11 @@ Fixed wording and behaviour, set by the project owner. Don't rephrase:
 - `SW to be ax for ...`.
 - `BNO day 3`; `Prompted Coloxyl & Senna/Movicol`. Diarrhoea asks for Bristol type 1-7 and times per day.
 - Any fall asks for the VHIMS number and what the nurse did.
-- Normal findings are left out and only problems are written: pain, SOB, chest pain, oedema, cough, nausea, urinary symptoms, recent falls, orientation, regular bowels, no wound infection. Kept when normal: `Engaged well in conversation`, `Sleeps well`, `Conx 2`, `D+I`, appetite, meals, meds, mobility, shower and who the patient lives with.
+- Normal findings are left out and only problems are written: SOB, chest pain, oedema, cough, nausea, urinary symptoms, recent falls, orientation, regular bowels, no wound infection. Kept when normal: `Engaged well in conversation`, `Sleeps well`, `Denied pain` (chosen by default), `Conx 2`, `D+I`, appetite, meals, meds, mobility, shower and who the patient lives with.
 - CVS/RESP `Nil issues noted` is written when all of it is normal. It replaces the separate answers, and the other way round.
 - There is no OBS section. BP, postural BP (PBP), HR, RR, SpO2 and temperature sit in CVS/RESP, and BGL in GIT/RENAL.
-- CNS has NESB with a typed language, then `Requires interpreter`, `Family assists in interpretation` or `Pt can communicate in simple English`. Pain and wound locations are one typed box each.
+- CNS has NESB with a typed language, then `Requires interpreter`, `Family assists in interpretation` or `Pt can communicate in simple English`. Pain goes: reports pain, then one typed place, then two scores, at rest and when mobilising: `Reports pain to R knee - 2/10 at rest, 7/10 when mobilising`. Place and scores show only once pain is reported. The wound location is one typed box.
+- IDC and SPC, in this order: `Insertion site - clean and intact.` `Urine - clear and in yellow colour.` `Bag last changed on (date).` Problems use the same form, such as `Urine - cloudy and sediment`.
 - Appetite is good, fair or poor. Poor asks about supplements and a dietitian.
 - Walking aids include SPS, crutches, 2WF, 4WF, Sara Stedy and hoist. Sara Stedy or hoist clears `Indep` and asks for the level.
 - PLAN: `Weekly weight on Thu on Service scale` (written by default, left out on the day of discharge) / `Weekly weight on Tue on own scale`; `Next wound dx due on (date)`. A dressing change is by the nurse unless the patient or family is picked.

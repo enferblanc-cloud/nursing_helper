@@ -180,9 +180,9 @@ test('simple view copies at any time, says what is unchecked, and leaves normal 
   assert.doesNotMatch(await page.innerText('#toast'), /還沒檢查/);
   const text = await note(page);
   assert.match(text, /CVS\/RESP: Nil issues noted\./);
-  assert.match(text, /Conx 2/); assert.match(text, /D\+I/);
+  assert.match(text, /Sleeps well\. Denied pain\./); assert.match(text, /Conx 2/); assert.match(text, /D\+I/);
   assert.match(text, /Weekly weight on Thu on Service scale/);
-  assert.doesNotMatch(text, /Nil SOB|Nil chest pain|Nil nausea|Nil urinary|Denied pain|Nil recent falls/);
+  assert.doesNotMatch(text, /Nil SOB|Nil chest pain|Nil nausea|Nil urinary|Nil recent falls/);
   assert.deepEqual(problems, []);
   await context.close();
 });
@@ -240,6 +240,7 @@ test('changes that clash with an independent answer reopen its card', async () =
 
 test('an added section counts as unchecked until it is done, and clearing starts again', async () => {
   const {context, page} = await open();
+  await page.click('#addons summary');
   await page.click('#t-wound');
   for (const h of ['', 'CNS', 'CVS/RESP', 'GIT/RENAL', 'MED', 'MOB', 'SKIN', 'SOCIAL', 'PATH', 'PLAN']) await page.click(`${card(h)} .okb`);
   assert.match(await page.innerText('#chkl'), /還有 1 段沒檢查/);
@@ -293,6 +294,7 @@ test('selector asks depth and heel, flags a dressing that no longer fits and kee
 
 test('asks the browser not to translate, spell-check online or remember what is typed', async () => {
   const {context, page} = await open(undefined, {full: true});
+  await page.click('#addons summary');
   await page.click('#t-wound');
   assert.equal(await page.getAttribute('html', 'translate'), 'no');
   assert.equal(await page.$eval('#out', e => e.spellcheck), false);
@@ -450,6 +452,77 @@ for (const full of [false, true]) test(`blood taken has a typed drop-off, left o
   assert.match(await note(page), /PATH: Blood taken and dropped at pathology centre\.(\n|$)/);
   await page.click('#form [data-k=bl][data-o="Unable to obtain blood"]');
   assert.doesNotMatch(await note(page), /dropped/);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+for (const full of [false, true]) test(`pain has one place and two scores, ${full ? 'full' : 'simple'} view`, async () => {
+  const {context, page, problems} = await open({width: 340, height: 780}, {full});
+  const show = async () => { if (!full && !await page.isVisible('#form [data-h=CNS] [data-k=pain]')) await page.click('#form [data-h=CNS] [data-ch=pain]'); };
+  assert.match(await note(page), /Denied pain\./);
+  await show();
+  assert.equal(await page.isVisible('#form [data-f=pmsc]'), false);
+  await page.click('#form [data-h=CNS] [data-k=pain][data-o="Reports pain"]');
+  assert.deepEqual(await page.$$eval('#form [data-h=CNS] [data-f]', l => l.filter(e => e.offsetParent).map(e => e.dataset.f).filter(k => /^p/.test(k))), ['pain', 'plocd', 'pscore', 'pmsc']);
+  await page.fill('#n-base-plocd', 'R knee');
+  assert.match(await note(page), /Reports pain to R knee\.(\n|$)/);
+  assert.doesNotMatch(await note(page), /Denied/);
+  await page.click('#form [data-k=pmsc][data-o="7"]');
+  assert.match(await note(page), /Reports pain to R knee - 7\/10 when mobilising\./);
+  await page.click('#form [data-h=CNS] [data-k=pscore][data-o="2"]');
+  assert.match(await note(page), /Reports pain to R knee - 2\/10 at rest, 7\/10 when mobilising\./);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 340);
+  await show();
+  await page.click('#form [data-h=CNS] [data-k=pain][data-o="Denied pain"]');
+  assert.doesNotMatch(await note(page), /Reports|knee|mobilising|7\/10/);
+  assert.match(await note(page), /Denied pain\./);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('drafts from before the pain question changed keep their words', async () => {
+  for (const [ver, base, want] of [
+    [22, {pain: 'Reports pain', pscore: '6', plocd: 'R knee', x_cns: 'Worse at night'}, 'CNS: Reports pain 6/10 to R knee. Worse at night.'],
+    [22, {pain: 'Reports pain', plocd: 'R knee'}, 'CNS: Reports pain to R knee.'],
+    [22, {pain: 'Denied pain', sleep: 'Poor sleep'}, 'CNS: Poor sleep. Denied pain.'],
+    [23, {pain: 'Reports pain at rest', pscore: '2', plocd: 'R knee', pmob: 'Reports pain when mobilising', pmsc: '7', pmloc: 'R knee'}, 'CNS: Reports pain to R knee - 2/10 at rest, 7/10 when mobilising.'],
+    [23, {pain: 'Denied pain at rest', pmob: 'Reports pain when mobilising', pmsc: '7', pmloc: 'L hip'}, 'CNS: Reports pain to L hip - 7/10 when mobilising.'],
+    [23, {pain: 'Denied pain at rest', pmob: 'Denied pain when mobilising', sleep: 'Poor sleep'}, 'CNS: Poor sleep. Denied pain.'],
+  ]) {
+    const {context, page, problems} = await open(undefined, {full: true, draft: {ver, mods: [], v: {base}, d: {}, edit: null}});
+    assert.equal((await note(page)).trim(), want);
+    if (base.sleep) assert.equal(await page.getAttribute('#form [data-k=pain][data-o="Denied pain"]', 'aria-pressed'), 'true');
+    assert.deepEqual(problems, []);
+    await context.close();
+  }
+});
+
+test('catheter findings are written the way the owner asked', async () => {
+  const draft = idc => ({ver: 23, mods: ['idc'], v: {base: {}, idc}, d: {}, edit: null});
+  for (const [idc, want] of [
+    [{ct: 'Suprapubic', sk: ['Clean and intact'], ur: ['Clear yellow'], bagd: '2027-01-01'}, 'SPC in situ. Insertion site - clean and intact. Urine - clear and in yellow colour. Bag last changed on 01/01/2027.'],
+    [{ct: 'Indwelling urethral', sk: ['Redness', 'Discharge'], ur: ['Cloudy', 'Sediment'], bagd: '2027-01-01', bagby: 'by family', bagn: '2027-01-08'}, 'IDC in situ. Insertion site - redness and discharge. Urine - cloudy and sediment. Bag last changed on 01/01/2027 by family. Next bag change due 08/01/2027.'],
+  ]) {
+    const {context, page, problems} = await open(undefined, {full: true, draft: draft(idc)});
+    assert.ok((await note(page)).includes(want), await note(page));
+    assert.deepEqual(problems, []);
+    await context.close();
+  }
+});
+
+for (const full of [false, true]) test(`adding a section sits at the top and opens on a tap, ${full ? 'full' : 'simple'} view`, async () => {
+  const {context, page, problems} = await open({width: 340, height: 780}, {full});
+  assert.equal(await page.isVisible('#mods'), false);
+  const first = await page.evaluate(() => { const y = id => document.getElementById(id).getBoundingClientRect().top; return [...document.querySelector('.main').children].filter(e => e.offsetHeight).every(e => e.id === 'addons' || e.getBoundingClientRect().top > y('addons')); });
+  assert.ok(first);
+  assert.ok(await page.$eval('#addons summary', e => e.offsetHeight) >= 44);
+  await page.click('#addons summary');
+  assert.ok(await page.isVisible('#t-idc'));
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 340);
+  await page.click('#t-idc');
+  assert.ok(await page.isVisible('#form [data-n=idc]'));
+  assert.equal(await page.isVisible('#mods'), full);
+  assert.match(await page.innerText('#addons .sel'), /導尿管|IDC/);
   assert.deepEqual(problems, []);
   await context.close();
 });
