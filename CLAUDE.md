@@ -12,6 +12,7 @@ The interface is Traditional Chinese (Taiwan) with English clinical terms, and c
 - `npm install`: once, after downloading.
 - `npm run dev`: local copy at http://localhost:8787, served the way Cloudflare serves it.
 - `npm test`: dressing rules over every combination of answers (about 5 million, 20-60 seconds). Run after any change to `public/rules.js`.
+- `npm run test:paste`: reading a previous note. Run after any change to `public/paste.js`.
 - `npm run test:ui`: browser checks. The first time, run `npx playwright install chromium`. Run after any change to the page, styles, `app.js` or `_headers`.
 - `npm run deploy`: rules test, then deploy to Cloudflare. If Cloudflare is connected to the GitHub repository, a push to `main` deploys by itself, so don't also run this.
 
@@ -20,6 +21,7 @@ The interface is Traditional Chinese (Taiwan) with English clinical terms, and c
 - `public/index.html`: page skeleton, warning banner, reference links in the footer.
 - `public/rules.js`: dressing data (`D`), solutions (`SOL`), outer layers (`OUT`) and `recommend(w)`. No page access, so the tests can load it alone.
 - `public/en.js`: English for the interface (`EN`, `EN_MORE`, patterns in `EN_PAT`), loaded before `app.js`. Not reviewed by a nurse.
+- `public/paste.js`: reads a pasted previous note (`PASTE.readNote`, `findPII`, `dropPII`). No page access. Loaded before `app.js`.
 - `public/app.js`: form definitions, note text, storage, events. One block, no framework, no build step.
 - `public/style.css`, `public/fonts/`: styles and self-hosted fonts (OFL licences are beside them).
 - `public/favicon.svg`, `public/apple-touch-icon.png`: the same icon for the browser tab and the phone Home Screen (180 px, square corners because the phone rounds them). Change both together.
@@ -83,6 +85,14 @@ Fixed wording and behaviour, set by the project owner. Don't rephrase:
 - Crepe bandage is marked as not for routine use. Prontosan soaks for at least 15 minutes, as in its leaflet.
 - No Mesalt and no metronidazole gel.
 - No medical-grade honey. Flaminal Hydro is for low to moderate exudate and Flaminal Forte for moderate to high. On an infected wound the manufacturer requires medical supervision, so the page says to check with the doctor.
+
+## Previous note (preview, not approved for the public site)
+
+- A pasted note is read by fixed rules, without AI, and replaces the draft (with undo). The pasted text is cleared at once and what was read (`PREV`) stays in memory only, never in storage.
+- Carried over, marked 上次 until checked (`S.last`): who manages meds, mobility and aid, shower help, who the patient lives with, services, language, continence, catheter and its dates, wound type and place, monitoring and weekly weight.
+- Never carried over, only shown beside the question: pain, readings, how the wound looks, the dressing used, bowels, appetite, mood, skin, falls, opioid counts. The usual answer is taken out when the old note reported a problem.
+- Two different answers, or doubt (`DOUBT`: removed, previously, if, no ...), means nothing is carried over. What the rules can't read is listed, never dropped.
+- Names, phone numbers, dates of birth, addresses and record numbers stop the reading until they are removed. The check can't find them all.
 
 ## Checks on the answers
 

@@ -17,6 +17,8 @@
 <main><div class="in">
 <section id="p-note"><div class="split write"><div id="jump" role="navigation" aria-label="跳到項目"><button type="button" id="nopen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500l5 5"/></svg>找項目</button><div id="nfind"><input id="nq" autocomplete="off" type="search" placeholder="例如 weight、排便" aria-label="搜尋項目"><button type="button" id="nclose">關閉</button></div><div id="nmap"></div></div><div class="main">
 <details id="addons" class="dd"><summary><b>額外項目</b><span class="sel on"></span></summary><div id="mods"></div></details>
+<details id="paste" class="dd"><summary><b>貼上上次的紀錄</b><span class="sel">自動整理重點</span></summary><div class="pin"><textarea id="ptext" rows="9" autocomplete="off" aria-label="上次的英文紀錄" placeholder="把上次的英文紀錄貼在這裡"></textarea><div id="pwarn" aria-live="polite"></div><div class="row"><button type="button" class="go" id="pgo" disabled>整理成新草稿</button></div><p class="s">只在這個瀏覽器裡處理，不會上傳，整理完原文就清掉。請先拿掉姓名、生日、電話和地址。</p></div></details>
+<div id="presult" hidden></div>
 <div id="intro"><div id="prog"><i></i></div><p class="s" id="progt"></p><p class="s" id="key"><span class="kq">細框</span>正常，不會寫進紀錄</p></div>
 <ol class="fl" id="flow"><li><i>1</i><b>點選</b><span id="f1">今天看到、做過的</span></li><li><i>2</i><b>複製</b>核對後按複製紀錄</li><li><i>3</i><b>貼上</b>貼到公司系統</li></ol>
 <div id="prow" hidden><h2>我的常用組合</h2><div class="chips" id="presets"></div></div>
@@ -28,7 +30,7 @@
 <div id="edited" class="card" hidden>你已手動修改內容，之後點選的項目和敷料不會自動加入。重新產生會蓋掉手動改的字。<div class="row" style="margin-top:8px"><button id="regen">依選項重新產生</button></div></div>
 <div id="out" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="英文紀錄" data-ph="點選項目後，紀錄會依 CNS、CVS/RESP、GIT/RENAL、MED、MOB、SKIN、SOCIAL、PATH、PLAN 的順序出現在這裡。"></div>
 <div class="row"><button class="go" id="copy">複製紀錄</button><button id="clear">清除，寫下一位</button></div><div id="chk" hidden><p id="chkl"></p><button type="button" class="go" id="chkok">都核對過</button></div>
-<p id="blank" hidden><b>___ 是家屬姓名，請貼到公司系統後再補。</b></p><div id="skip" class="card" hidden></div><div id="watch" hidden></div><p class="s" id="miss"></p></div></div></div></section>
+<p id="plast" class="card" hidden></p><p id="blank" hidden><b>___ 是家屬姓名，請貼到公司系統後再補。</b></p><div id="skip" class="card" hidden></div><div id="watch" hidden></div><p class="s" id="miss"></p></div></div></div></section>
 
 <section id="p-dressing"><div class="split"><div><h2>傷口狀況</h2><p class="s">前五項選完就會出現建議。</p><ol class="fl" id="dflow"></ol><div id="dwho" class="card" hidden></div><div id="dform"></div><p><button id="dclear">重新選擇</button></p></div>
 <div class="side sheet" id="dside"><h2><svg class="i" viewBox="0 0 24 24"><path d="M3.500 14.500l11-11a4.200 4.200 0 0 1 6 6l-11 11a4.200 4.200 0 0 1-6-6zM8.500 9.500l6 6"/></svg>建議</h2><div class="pad" id="dres" aria-live="polite"></div></div></div></section>
@@ -44,4 +46,5 @@
 <div class="bar" id="bar"></div><div id="toast" role="status" hidden></div>
 <script src="rules.js"></script>
 <script src="en.js"></script>
+<script src="paste.js"></script>
 <script src="app.js"></script></body></html>

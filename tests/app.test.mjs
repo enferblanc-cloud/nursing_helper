@@ -526,3 +526,48 @@ for (const full of [false, true]) test(`adding a section sits at the top and ope
   assert.deepEqual(problems, []);
   await context.close();
 });
+
+const OLD = `CNS: Denied pain at rest, pain 5/10 on movement. Confused at times.
+MED: Daughter manages meds via Webster-pak.
+MOB: Supervision with 4WF.
+SKIN: Wound: Skin tear to R shin. 2 x 1 cm. Primary dressing: Silicone foam.
+PLAN
+Bloods to be taken next visit.`;
+test('previous note: carries over, asks findings again and keeps the old text out of storage', async () => {
+  const {context, page, problems} = await open();
+  await page.click('#paste summary');
+  await page.fill('#ptext', 'Mrs Sample Example. ' + OLD);
+  assert.ok(await page.isDisabled('#pgo'));
+  await page.click('#pdrop'); await page.click('#pgo');
+  const text = await note(page);
+  assert.match(text, /MED: Family manages med via Webster-pak/); assert.match(text, /MOB: Supervision with 4WF/); assert.match(text, /SKIN: Skin tear to R shin\./);
+  assert.doesNotMatch(text, /pain|Bloods|2 x 1|Silicone|Shower|Home with|Engaged/i);
+  assert.equal(await page.inputValue('#ptext'), '');
+  assert.match(await page.textContent('#presult .do'), /Bloods to be taken next visit/);
+  assert.match(await page.textContent('#plast'), /疼痛/);
+  const kept = await page.evaluate(() => JSON.stringify([{...sessionStorage}, {...localStorage}]));
+  assert.doesNotMatch(kept, /5\/10|Bloods|Silicone|Sample/);
+  // Checking a card takes the mark away; a changed answer does too.
+  assert.ok(await page.locator('[data-h=MOB][data-n=base] .last').count());
+  await page.click('[data-h=MOB][data-n=base] .okb');
+  await page.click('[data-h=MOB][data-n=base] .re');
+  assert.equal(await page.locator('[data-h=MOB][data-n=base] .last').count(), 0);
+  await page.click('#clear');
+  assert.ok(await page.isHidden('#presult'));
+  assert.match(await note(page), /Denied pain/);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('previous note: fits a phone in both views and is translated', async () => {
+  for (const full of [false, true]) {
+    const {context, page} = await open({width: 340, height: 800}, {full});
+    await page.click('#paste summary'); await page.fill('#ptext', OLD); await page.click('#pgo');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    assert.ok(await page.locator('#form .was').count());
+    await page.click('#lang [data-lang="1"]');
+    assert.doesNotMatch(await page.innerText('#presult'), /[\u3400-\u9fff]/);
+    assert.doesNotMatch(await page.innerText('#form'), /[\u3400-\u9fff]/);
+    await context.close();
+  }
+});

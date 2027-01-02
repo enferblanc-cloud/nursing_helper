@@ -227,7 +227,7 @@ const WITH={visit:["INI nursing ax completed at pt's home"],skin:['Pressure area
 // that says what to look at and ask. Tap a sentence to change it. Nothing can be copied until each card has been checked.
 let SIMPLE=load(LS,'cn-full',false)!==true;
 let NODEF=load(LS,'cn-nodef',false)===true;
-const pend=()=>Object.keys(S.def||{}).filter(k=>!leaving()||!BASE.at(-1)[2].some(f=>f[0]===k));
+const pend=()=>[...Object.keys(S.def||{}),...Object.keys(S.last||{}).map(k=>k.replace(/^base\./,''))].filter(k=>!leaving()||!BASE.at(-1)[2].some(f=>f[0]===k));
 function addDef(){S.def??={};const b=V('base'),D0=SIMPLE?{...DEF,...DEFS}:DEF;for(const k in D0)if(!b[k]?.length){b[k]=structuredClone(D0[k]);S.def[k]=1}}
 function dropDef(...ks){let n=0;for(const k of ks)if(S.def?.[k]){delete S.def[k];delete V('base')[k];n++}return n}
 // An "independent" answer that was already confirmed no longer fits after one of these changes. It is taken out and its card asks again.
@@ -240,7 +240,10 @@ const CVS=['sob','cp','oed','cough'];
 function settle(){const b=V('base'),on=k=>S.mods.includes(k),t=b.visit||[];let n=0;
  if(b.cvn)n+=dropDef(...CVS);if(on('wound'))n+=dropDef('skin');if(on('idc'))n+=dropDef('con','uri');if(on('stoma'))n+=dropDef('con','bow');if(on('renal'))n+=dropDef('uri');
  if(t.length&&t.every(x=>/^Telehealth/.test(x)))n+=dropDef('oed','skin');if(b.wk&&!b.wday)b.wday=WDAY[b.wk];if(b.mob==='Indep'&&/hoist|Sara/.test(b.aid)){delete b.mob;if(S.def)delete S.def.mob;n++}if(b.mob&&b.mob!=='Indep')n+=dropDef('sh','aid','meal');if(b.cns?.includes('Confused'))n+=dropDef('who');if(on('falls'))n+=dropDef('fall');return n}
-const fresh=()=>{S=blank();$('addons').open=false;for(const o of[opened,more])for(const k in o)delete o[k];if(SIMPLE||!NODEF)addDef()};
+// What the previous note said, kept in memory only: it is gone when the page is closed or reloaded. S.last marks carried answers nobody has checked yet.
+let PREV=null;
+const was=(ns,k)=>PREV?.ref[ns+'.'+k],carried=(ns,k)=>!!S.last?.[ns+'.'+k]&&filled(V(ns)[k]),checked=(ns,k)=>{if(S.last)delete S.last[ns+'.'+k]};
+const fresh=()=>{S=blank();PREV=null;$('addons').open=false;for(const o of[opened,more])for(const k in o)delete o[k];if(SIMPLE||!NODEF)addDef()};
 let S=blank(),Q=load(LS,'cn-phrases',[]),B=load(LS,'cn-bag',[]),view='note',timer;
 let P=ren(load(LS,'cn-presets',[])).map(p=>{if(p.mods){const b=p.v.base;if(p.v.wound?.prim)p.v.wound.prim=iodosorb(p.v.wound.prim.filter(x=>x!=='Medical-grade honey'));delete p.v.med?.auth;if(p.v.falls?.do)p.v.falls.do=p.v.falls.do.filter(x=>x!=='Incident report completed');if(b){delete b.next;delete b.id;if(b.todo)b.todo=b.todo.filter(x=>!/^(24hr|Weekly weight$)/.test(x))}return p}const v={};carry(p.t,p.v,v,[]);return{n:p.n,mods:MOD[p.t]?[p.t]:[],v}});
 const save=()=>put(SS,'cn-draft',S), V=n=>S.v[n]??={};
@@ -313,15 +316,16 @@ const filled=x=>Array.isArray(x)?x.flat().some(y=>y&&y!=='tabs'):!!x;
 const say=(ns,g)=>{return parts(ns,g).join('. ')};
 const stepNext=(ns,after)=>{const l=steps(ns);return l.slice(after?l.indexOf(after)+1:0).find(k=>{const f=NS[isW(ns)?'wound':ns].find(f=>f[0]===k);return f&&!filled(V(ns)[k])&&(!f[4]?.if||f[4].if(V(ns)))})||null};
 const waiting=()=>secs().map((x,i)=>[i,x]).filter(([,[ns,h,,fs]])=>!closed(h)&&(!S.ok?.[sk(ns,h)]||ns==='base'&&fs.some(f=>S.def?.[f[0]]))),held=()=>(SIMPLE?waiting():pend()).length>0;
+const nm=f=>f[0].startsWith('x_')?'其他':LANG?half(f[1]).split(/[(,?]/)[0].trim():ZH[f[0]]||cut(f[1])[1].split(/[（，、？]/)[0];
 function cards(){if(!SIMPLE)return;const L=secs();let done=0;L.forEach(([ns,h,z,fs],i)=>{const e=$('s-'+i),key=sk(ns,h),shut=closed(h),ok=shut||!!S.ok?.[key]&&!(ns==='base'&&fs.some(f=>S.def?.[f[0]]));if(!e)return;if(!ok&&S.ok)delete S.ok[key];if(ok)done++;if(ns!=='base'&&opened[key]===undefined)opened[key]=stepNext(ns);
   const G=groups(ns,fs).filter(g=>(g[0][0]!=='cvn'||V(ns).cvn)&&(!g[0][4]?.if||g[0][4].if(V(ns)))),op=opened[key];
   e.classList.toggle('done',ok);e.classList.toggle('auto',shut);e.querySelector('.re').disabled=shut;
-  const nm=f=>f[0].startsWith('x_')?'其他':LANG?half(f[1]).split(/[(,?]/)[0].trim():ZH[f[0]]||cut(f[1])[1].split(/[（，、？]/)[0],none0=G.filter(g=>!g.some(f=>filled(V(ns)[f[0]]))),vit=none0.filter(g=>ns==='base'&&VIT.includes(g[0][0])),empty=none0.filter(g=>!vit.includes(g)),pack=empty.length>2&&empty.length<G.length-vit.length+(ns!=='base')&&!more[key]?empty.filter(g=>g[0][0]!==op):[];
-  e.querySelector('.sum').innerHTML=[...G.filter(g=>!none0.includes(g)),...vit,...empty.filter(g=>!pack.includes(g))].map(g=>{const f=g[0],k=f[0],n=nm(f),t=say(ns,g)||(filled(V(ns)[k])?[].concat(V(ns)[k]).join('. '):''),d=ns==='base'&&S.def?.[k],q=quiet(ns,k);return`${g===vit[0]?'<p class="vit">數值</p>':''}<button type="button" data-ch="${k}" aria-expanded="${op===k}" class="${d?'def':t?'has':'none'}${q?' quiet':''}">${t?`<span class="z">${esc(n)}</span>${esc(t)}`:`＋ ${esc(n)}`}</button>`}).join('')+(pack.length?`<button type="button" class="none more" data-more="1">＋ ${ns!=='base'&&op?'直接選其他項目':'還可以加：'+esc(pack.map(g=>nm(g[0])).join('、'))}</button>`:'');
+  const none0=G.filter(g=>!g.some(f=>filled(V(ns)[f[0]]))),vit=none0.filter(g=>ns==='base'&&VIT.includes(g[0][0])),empty=none0.filter(g=>!vit.includes(g)),pack=empty.length>2&&empty.length<G.length-vit.length+(ns!=='base')&&!more[key]?empty.filter(g=>g[0][0]!==op&&!g.some(f=>was(ns,f[0]))):[];
+  e.querySelector('.sum').innerHTML=[...G.filter(g=>!none0.includes(g)),...vit,...empty.filter(g=>!pack.includes(g))].map(g=>{const f=g[0],k=f[0],n=nm(f),t=say(ns,g)||(filled(V(ns)[k])?[].concat(V(ns)[k]).join('. '):''),d=ns==='base'&&S.def?.[k],q=quiet(ns,k),l=g.some(f=>carried(ns,f[0])),o=g.flatMap(f=>was(ns,f[0])||[]);return`${g===vit[0]?'<p class="vit">數值</p>':''}<button type="button" data-ch="${k}" aria-expanded="${op===k}" class="${d?'def':t?'has':'none'}${q?' quiet':''}${l?' last':''}${o.length&&!t?' redo':''}">${t?`<span class="z">${l?'<i>上次</i>':''}${esc(n)}</span>${esc(t)}`:`＋ ${esc(n)}`}${o.length?`<span class="was"><i>上次</i> <span class="raw">${esc(o.join('；'))}</span></span>`:''}</button>`}).join('')+(pack.length?`<button type="button" class="none more" data-more="1">＋ ${ns!=='base'&&op?'直接選其他項目':'還可以加：'+esc(pack.map(g=>nm(g[0])).join('、'))}</button>`:'');
   const on=G.find(g=>g[0][0]===op)?.map(f=>f[0])||[];e.querySelectorAll('.fs fieldset').forEach(x=>x.classList.toggle('on',on.includes(x.dataset.f)));e.querySelector('.fs').classList.toggle('open',!!on.length);
   e.querySelector('.shut').textContent=ns!=='base'&&stepNext(ns,op)?'下一題 →':'改好了';
   const defs=fs.filter(f=>ns==='base'&&S.def?.[f[0]]).length,any=fs.some(f=>filled(V(ns)[f[0]])),own=fs.some(f=>filled(V(ns)[f[0]])&&!(ns==='base'&&S.def?.[f[0]]));
-  e.querySelector('.okb').textContent=defs&&(!h||h==='PLAN')?'✓ 沒錯':defs?(own?'✓ 其他都正常':'✓ 都正常'):any?'✓ 好了':'今天沒有';
+  e.querySelector('.okb').textContent=fs.some(f=>carried(ns,f[0])||was(ns,f[0]))?'✓ 核對過了':defs&&(!h||h==='PLAN')?'✓ 沒錯':defs?(own?'✓ 其他都正常':'✓ 都正常'):any?'✓ 好了':'今天沒有';
   if(ok)e.querySelector('.re span').innerHTML=`<strong>${esc(ns==='base'?h||'VISIT':title([ns,h,z]))}</strong>${esc(shut?'Discharge today':parts(ns,fs).join('. ')||(any?'正常，不寫進紀錄':'今天沒有'))}`});
  $('progt').textContent=done===L.length?'全部檢查完了，可以複製紀錄。':`已檢查 ${done} / ${L.length}`;$('prog').firstChild.style.width=100*done/L.length+'%';
  const w=waiting();document.querySelectorAll('#form .sec').forEach((e,i)=>e.classList.toggle('next',i===w[0]?.[0]));if(w.length){$('chkl').textContent=`還有 ${w.length} 段沒檢查`}$('chkok').textContent=w.length?'檢查下一段':'都核對過'}
@@ -399,11 +403,11 @@ function out(){const pd=pend(),bb=V('base');if(!bb.regm){const x=pcaw(bb)?regime
  {const k=skipped();$('skip').hidden=!leaving();$('skip').textContent='今天出院，PLAN 只寫出院這一句。'+(k.length?'這些已選的計畫先不寫，取消出院就會恢復：'+k.join('；').replace(/\n/g,'；'):'')}
  $('watch').hidden=!w.length||leaving();$('watch').innerHTML=(w.length?`<button id="addw">把異常加入 PLAN 追蹤：${w.join(', ')}</button>`:'');
  document.querySelectorAll('#form [data-n]').forEach((d,i)=>{const[ns,,,fs]=secs()[i]||[];fs?.forEach(f=>{if(f[4]?.if)d.querySelector(`[data-f="${f[0]}"]`).hidden=!f[4].if(V(ns))})});
- const e=[];let stops=0,filled=0;secs().forEach(([ns,h,z,fs],i)=>{const wait=!closed(h)&&ns==='base'&&fs.some(f=>S.def?.[f[0]]),has=closed(h)||parts(ns,fs).length>0||fs.some(f=>quiet(ns,f[0])),ok=closed(h)||(SIMPLE?!!S.ok?.[sk(ns,h)]:has&&!wait);const j=$('j-'+i),em=$('s-'+i)?.querySelector('h3 em');if(j){j.classList.toggle('ok',ok);j.firstChild.innerHTML=ok?'&#10003;':j.dataset.t;stops++;if(ok)filled++}if(em){em.hidden=wait;em.nextSibling.hidden=!wait;em.textContent=ok?'✓ 已填':'未填';em.className=ok?'ok':'';if(h==='PLAN'&&leaving()){em.textContent='今天出院，不用填';em.className=''}}if(!has&&!(h==='PLAN'&&leaving()))e.push(title([ns,h,z]));else if(KEY[isW(ns)?'wound':ns]){const m=fs.filter(f=>KEY[isW(ns)?'wound':ns].split(' ').includes(f[0])&&!show(f,V(ns)[f[0]])).filter(f=>!f[4]?.if||f[4].if(V(ns))).map(f=>half(f[1]));if(m.length)e.push(half(z)+'（'+m.join('、')+'）')}});
+ const e=[];let stops=0,filled=0;secs().forEach(([ns,h,z,fs],i)=>{const wait=!closed(h)&&fs.some(f=>ns==='base'&&S.def?.[f[0]]||carried(ns,f[0])),has=closed(h)||parts(ns,fs).length>0||fs.some(f=>quiet(ns,f[0])),ok=closed(h)||(SIMPLE?!!S.ok?.[sk(ns,h)]:has&&!wait);const j=$('j-'+i),em=$('s-'+i)?.querySelector('h3 em');if(j){j.classList.toggle('ok',ok);j.firstChild.innerHTML=ok?'&#10003;':j.dataset.t;stops++;if(ok)filled++}if(em){em.hidden=wait;em.nextSibling.hidden=!wait;em.textContent=ok?'✓ 已填':'未填';em.className=ok?'ok':'';if(h==='PLAN'&&leaving()){em.textContent='今天出院，不用填';em.className=''}}if(!has&&!(h==='PLAN'&&leaving()))e.push(title([ns,h,z]));else if(KEY[isW(ns)?'wound':ns]){const m=fs.filter(f=>KEY[isW(ns)?'wound':ns].split(' ').includes(f[0])&&!show(f,V(ns)[f[0]])).filter(f=>!f[4]?.if||f[4].if(V(ns))).map(f=>half(f[1]));if(m.length)e.push(half(z)+'（'+m.join('、')+'）')}});
  {const b=V('base');if(b.ncom?.length&&!(b.nlang||'').trim())e.push('說什麼語言');if(hurts(b)){if(!(b.plocd||'').trim())e.push('哪裡痛');if(!b.pscore&&!b.pmsc)e.push('疼痛分數')}if(lowapp(b)&&!b.supp)e.push('營養品');if((lowapp(b)||wtc()?.big)&&!b.diet)e.push('是否轉介營養師');if(S.mods.includes('med')){const v=V('med');if((v.opi||[]).some(q=>q[0].trim()&&!q[2].trim()))e.push('opioid 剩餘數量')}if(S.mods.includes('falls')){const v=V('falls');if(!v.h&&!v.wit)e.push('近期有沒有跌倒');if(v.h==='Fall reported'||v.wit){if(!v.wit)e.push('跌倒有沒有人看到');else if(v.wit==='Witnessed fall'&&!v.witby)e.push('誰看到跌倒');if(!v.fdt)e.push('跌倒日期');if(!v.ftm)e.push('跌倒時間')}}if(loose(b)){if(!b.bst)e.push('大便類型');if(!b.bon)e.push('腹瀉次數')}if(b.bow==='Constipation'&&!b.bnod)e.push('BNO 第幾天');if(uti(b)&&!b.bot)e.push('尿液檢體');if(got(b)&&!(b.fwn||b.leu||b.nit||b.fwo))e.push('FWT 結果');if(incon(b)){if(!b.pads?.length)e.push('尿墊');else if(!b.padby&&!none(b.pads[0]))e.push('誰換尿墊')}if(b.sw==='SW to be ax'&&!b.swr?.length)e.push('社工評估原因');if(b.ho?.length&&!b.hos)e.push('交班、轉介做了沒有');if(washed(b)){if(!b.shby)e.push('誰幫忙洗澡');else if(/PCA/.test(b.shby)&&!b.shd)e.push('PCA 一星期幾天');else if(newRef(b)&&!b.omn)e.push('是否轉介 PCA agency');if(omnic(b)&&!b.omu)e.push('PCA agency 做到哪一天')}if(b.wpca&&!b.dct){if(!b.wdp)e.push('PCA 敷料給了沒有');else if(b.wdp==='Provided'&&!b.wdd)e.push('哪一天給敷料');if(!b.wrv)e.push('上次檢視傷口');if(!b.reg)e.push('wound regime')}if(b.took&&!b.nowhy)e.push('沒有服藥的原因');if(b.who&&b.who!=='Hospital nurse'){if(!b.via)e.push('藥放在哪裡');else if(b.via==='dosette box'&&!b.pack)e.push('誰 pack dosette box')}if(/low$/.test(b.sup)&&!b.req)e.push('需要補的藥');if(b.serv==='No official services'&&!b.sw)e.push('是否需要社工')}
  for(const k in DD){const e=$('dd-'+k)?.querySelector('.sel');if(e){const x=DD[k][1].flatMap(q=>V('base')[q]||[]).filter(Boolean);e.textContent=x.length?x.join(', '):DD[k][3]||'需要才點開';e.classList.toggle('on',!!x.length)}}
  document.querySelectorAll('#form [data-k=wk]').forEach(c=>{c.firstChild.textContent=wkText(c.dataset.o)});
- navState();cards();$('miss').textContent=g?(e.length?'還沒填，不會出現在紀錄裡：'+[...new Set(e)].join('、'):'重點項目都填了。'):'';$('blank').hidden=!txt.includes('___');
+ lastSeen();navState();cards();$('miss').textContent=g?(e.length?'還沒填，不會出現在紀錄裡：'+[...new Set(e)].join('、'):'重點項目都填了。'):'';$('blank').hidden=!txt.includes('___');
  const has=!!txt.trim(),sent=has&&copied===txt;$('flow').querySelectorAll('li').forEach((l,n)=>l.className=[has?'done':'now',sent?'done':has?'now':'',sent?'now':''][n]);$('f1').textContent=filled?`已填 ${filled} / ${stops} 項`:'今天看到、做過的';
  $('copy').disabled=!txt.trim();sentNow=sent;$('clear').classList.toggle('go',sent);bar();save()}
 const optBtn=(kind,id,x,top,on,body)=>`<button type="button" id="${kind}-${id}" data-${kind}="${id}" aria-pressed="${on}">${top?'<span class="tag">優先考慮</span> ':''}${B.includes(id)?'<span class="tag">有帶</span>':''}<b>${x.n} <span class="z">${pz(x)}</span></b>${body}</button>`;
@@ -453,15 +457,16 @@ async function copy(){const left=SIMPLE?waiting().length:pend().length;
 $('form').addEventListener('toggle',e=>{const k=e.target.dataset?.dd;if(k)ddOpen[k]=e.target.open},true);
 const nsOf=e=>e.closest('[data-n]').dataset.n;
 $('form').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.day){const d=new Date();d.setDate(d.getDate()+ +b.dataset.day);const i=$(b.dataset.for);i.value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');V(nsOf(b))[i.dataset.k]=i.value;syncDx(i);out()}
+ if(b.dataset.day){const d=new Date();d.setDate(d.getDate()+ +b.dataset.day);const i=$(b.dataset.for);i.value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');V(nsOf(b))[i.dataset.k]=i.value;checked(nsOf(b),i.dataset.k);syncDx(i);out()}
  else if(b.dataset.dress){pickWound(+b.dataset.dress);dform();go('dressing')}
  else if(b.id==='addwound'){const old=structuredClone(S),i=addWound();form();jump(secs().findIndex(x=>x[0]===wns(i)));toast('已加入傷口 '+(i+1),()=>{S=old;all()})}
  else if(b.dataset.delw){const old=structuredClone(S),y=scrollY;delWound(+b.dataset.delw);all();scrollTo(0,y);toast('已刪除傷口 '+(+b.dataset.delw+1),()=>{S=old;all()})}
  else if(b.dataset.addrow){const v=V('med'),y=scrollY;(v.opi??=[['','','','tabs']]).push(['','','','tabs']);form();scrollTo(0,y);$(`n-med-opi-${v.opi.length-1}-0`).focus({preventScroll:true})}
- else if(b.dataset.ok){const o=S.def,y=scrollY;S.def={...o};for(const f of secs()[b.dataset.ok][3])delete S.def[f[0]];out();toast('這段已確認',()=>{S.def=o;out()})}
+ else if(b.dataset.ok){const o=S.def,y=scrollY;l=S.last;S.def={...o};S.last={...l};const[ns,,,fs]=secs()[b.dataset.ok];for(const f of fs){if(ns==='base')delete S.def[f[0]];checked(ns,f[0])}out();toast('這段已確認',()=>{S.def=o;S.last=l;out()})}
  else if(b.dataset.o!=null){const v=V(nsOf(b)),k=b.dataset.k,o=b.dataset.o;
   // The first tap on a default answer confirms it; a second tap takes it away.
   if(nsOf(b)==='base'&&S.def?.[k]){if(b.getAttribute('aria-pressed')==='true'){delete S.def[k];return out()}if(b.dataset.m&&!v[k].includes(o)&&!WITH[k]?.includes(o))v[k]=[];delete S.def[k]}
+  if(carried(nsOf(b),k)){checked(nsOf(b),k);if(b.getAttribute('aria-pressed')==='true')return out()}
   const before=nsOf(b)==='base'&&CLASH[k]&&structuredClone(S);toggle(b,v);const clashed=before&&clash(k,before);
   // "Nil issues noted" stands alone in CVS/RESP: it replaces the other answers, and any of them replaces it.
   if(k==='cvn'&&v.cvn){const old=structuredClone({...S,v:{...S.v,base:{...v,cvn:undefined}}}),had=[...CVS,'sobd'].filter(q=>v[q]?.length&&!S.def?.[q]);if(had.length){for(const q of had)delete v[q];settle();const y=scrollY;form();scrollTo(0,y);$(b.id)?.focus({preventScroll:true});return toast('CVS/RESP 其他答案已換成 Nil issues noted',()=>{S=old;form()})}}
@@ -475,7 +480,7 @@ $('form').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  else if(b.dataset.q){const v=V('base');v.more=[(v.more||'').trim(),Q[b.dataset.q]].filter(Boolean).join('\n');$('n-base-more').value=v.more;out()}
  else if(b.dataset.qx){const old=[...Q];Q.splice(b.dataset.qx,1);put(LS,'cn-phrases',Q);phrases();toast('已刪除常用句',()=>{Q=old;put(LS,'cn-phrases',Q);phrases()})}
  else if(b.id==='qsave'){const t=(V('base').more||'').trim();if(!t)return toast('請先在其他計畫欄輸入文字');if(!Q.includes(t))Q.push(t);phrases();toast(put(LS,'cn-phrases',Q)?'已存成常用句，請確認沒有病人資料':'這個瀏覽器不允許儲存')}});
-$('form').addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(!k)return;const v=V(nsOf(t));if(t.dataset.row){const a=v[k]??=[['','','','tabs']];a[t.dataset.row][t.dataset.c]=t.value}else if(t.dataset.i){v[k]=[...(v[k]||['','',''])];v[k][t.dataset.i]=t.value.trim()}else v[k]=t.value;if(k==='reg'){if(t.value.trim())v.regm=1;else delete v.regm}syncDx(t);out()});
+$('form').addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(!k)return;const v=V(nsOf(t));if(t.dataset.row){const a=v[k]??=[['','','','tabs']];a[t.dataset.row][t.dataset.c]=t.value}else if(t.dataset.i){v[k]=[...(v[k]||['','',''])];v[k][t.dataset.i]=t.value.trim()}else v[k]=t.value;if(k==='reg'){if(t.value.trim())v.regm=1;else delete v.regm}checked(nsOf(t),k);syncDx(t);out()});
 // Mark the stop being filled in and keep it in view on the sideways route.
 let tick=0;const spy=()=>{tick=0;if(view!=='note')return;let c=null,keep=null;document.querySelectorAll('#form .sec').forEach(x=>{if(x.getBoundingClientRect().top<innerHeight*.35)c=x.id.slice(2)});
  document.querySelectorAll('#nmap .ng[data-g]').forEach(g=>{const on=g.dataset.g===c,b=g.firstChild,was=g.classList.contains('cur');g.classList.toggle('cur',on);if(on&&!was)keep=g});
@@ -503,9 +508,9 @@ $('out').addEventListener('input',()=>{shown=S.edit=$('out').innerText.replace(/
 $('out').addEventListener('blur',()=>{if(S.edit!==null)paint(S.edit)});
 $('out').addEventListener('copy',e=>{const t=getSelection().toString();if(!t)return;e.preventDefault();e.clipboardData.setData('text/plain',t);e.clipboardData.setData('text/html',clip(t))});
 $('regen').onclick=()=>{const o=S.edit;S.edit=null;out();toast('已重新產生',()=>{S.edit=o;out()})};
-$('copy').onclick=copy;$('chkok').onclick=()=>{if(SIMPLE&&nextSec())return;S.def={};out()};
+$('copy').onclick=copy;$('chkok').onclick=()=>{if(SIMPLE&&nextSec())return;S.def={};S.last={};out()};
 $('defs').onclick=()=>{const y=scrollY;NODEF=!NODEF;put(LS,'cn-nodef',NODEF);if(NODEF)dropDef(...pend());else addDef();form();scrollTo(0,y);toast(NODEF?'已拿掉還沒確認的預設答案，下次也從空白開始':'已選好預設答案，請逐段核對')};
-$('clear').onclick=()=>{const o=structuredClone(S);copied=null;fresh();all();scrollTo(0,0);toast('已清除紀錄與敷料選項',()=>{S=o;all()})};
+$('clear').onclick=()=>{const o=structuredClone(S),was=PREV;copied=null;fresh();all();scrollTo(0,0);toast('已清除紀錄與敷料選項',()=>{S=o;PREV=was;all()})};
 $('dflow').addEventListener('click',e=>{const b=e.target.closest('button');if(b)(b.dataset.q?$('dform').querySelector(`[data-f=${b.dataset.q}]`):$('dside')).scrollIntoView()});
 $('dclear').onclick=()=>{const o=S.d;S.d=blank().d;dform();toast('已清除',()=>{S.d=o;dform()})};
 $('dres').addEventListener('input',e=>{if(e.target.id!=='solo')return;S.d.solo=e.target.value;if(S.d.solo.trim()){delete S.d.sol;$('dres').querySelectorAll('[data-sol]').forEach(b=>b.setAttribute('aria-pressed',false))}save()});
@@ -526,14 +531,47 @@ $('form').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
  if(b.dataset.addw)return $('t-wound').click();
  if(b.dataset.more){more[key]=1;out();return $('s-'+i).querySelector('.sum .none').focus({preventScroll:true})}
  if(b.dataset.shut){const k=opened[key];opened[key]=ns==='base'?null:stepNext(ns,k);out();const t=$('s-'+i).querySelector(`[data-ch="${opened[key]||k}"]`)||$('s-'+i).querySelector('.okb');t.focus({preventScroll:true});return t.scrollIntoView({block:'nearest'})}
- if(b.dataset.done){const old=structuredClone(S);for(const f of x.fs)if(ns==='base'&&S.def)delete S.def[f[0]];(S.ok??={})[key]=1;opened[key]=null;out();const n=secs().findIndex(([a,h])=>!closed(h)&&!S.ok[sk(a,h)]);(n<0?$('noteside'):$('s-'+n)).scrollIntoView();if(n<0)toast('全部檢查完了，核對後就可以複製');return}
+ if(b.dataset.done){const old=structuredClone(S);for(const f of x.fs){if(ns==='base'&&S.def)delete S.def[f[0]];checked(ns,f[0])}(S.ok??={})[key]=1;opened[key]=null;out();const n=secs().findIndex(([a,h])=>!closed(h)&&!S.ok[sk(a,h)]);(n<0?$('noteside'):$('s-'+n)).scrollIntoView();if(n<0)toast('全部檢查完了，核對後就可以複製');return}
  if(b.dataset.re){delete S.ok[key];out();return $('s-'+i).querySelector('.sum button').focus({preventScroll:true})}
  if(b.dataset.o!=null&&!b.dataset.m){const g=groups(ns,x.fs).find(g=>g[0][0]===opened[key]);if(g&&g[0][0]===b.dataset.k&&!g.slice(1).some(f=>!f[4]?.if||f[4].if(V(ns)))){opened[key]=ns!=='base'?stepNext(ns,b.dataset.k):b.dataset.k==='aid'&&!V(ns).mob?'mob':b.dataset.k==='mob'&&V(ns).mob&&V(ns).mob!=='Bed bound'&&!V(ns).aid?'aid':null;out();$('s-'+i).querySelector(`[data-ch="${b.dataset.k}"]`)?.focus({preventScroll:true})}}});
 $('mode').onclick=()=>{SIMPLE=!SIMPLE;put(LS,'cn-full',!SIMPLE);if(SIMPLE&&S.edit===null)addDef();setMode();form();scrollTo(0,0);toast(SIMPLE?'已回到簡單版':'已打開完整版，全部選項都在')};
+// Paste the previous note. paste.js reads it; this part fills in a new draft. The pasted text is thrown away as soon as it has been read.
+// These answers describe how someone lives. When the old note does not mention them, the usual answer is taken out instead of guessed.
+const UNSAID=['mob','aid','sh','meal','who','home','con'];
+const fieldOf=(ns,k)=>NS[isW(ns)?'wound':ns]?.find(f=>f[0]===k),answer=(ns,k,v)=>{const f=fieldOf(ns,k);return plain(show(f,v))||[].concat(v).join(', ')};
+function takeIn(text){const r=PASTE.readNote(text),old=structuredClone(S),was=PREV;fresh();copied=null;const b=V('base'),all1=[...r.set.map(x=>x.ns),...Object.keys(r.ref).map(k=>k.split('.')[0])];
+ S.mods=Object.keys(MOD).filter(k=>all1.some(ns=>k==='wound'?isW(ns):ns===k));const n=Math.min(MAXW,Math.max(r.wounds,...all1.filter(isW).map(wno)));if(n>1)S.wn=n;
+ const drop=k=>{if(S.def?.[k]){delete S.def[k];delete b[k]}};S.last={};
+ for(const k of UNSAID)drop(k);for(const k in r.ref)if(k.startsWith('base.'))drop(k.slice(5));
+ for(const{ns,k,v}of r.set){if(isW(ns)&&wno(ns)>MAXW)continue;if(ns==='base')drop(k);V(ns)[k]=v;S.last[ns+'.'+k]=1}
+ PREV=r;$('ptext').value='';pwarn();$('paste').open=false;all();$('presult').scrollIntoView();
+ toast('已整理成新草稿，請逐項核對',()=>{S=old;PREV=was;all()})}
+const PNAME={name:'姓名',dob:'生日',phone:'電話',email:'電郵',id:'病人號碼',address:'地址'};
+function pwarn(force){const t=$('ptext').value,hit=PASTE.findPII(t),two=(t.match(/^\s*(?:CNS|PLAN)\b/gim)||[]).length>2||(t.match(/^\s*PLAN\b/gim)||[]).length>1;$('pgo').disabled=!t.trim()||!!hit.length||two;
+ $('pwarn').innerHTML=two?'<div class="stop">看起來貼了兩份以上的紀錄，請只留最近一份。</div>':hit.length?`<div class="stop">可能有個人資料，請先拿掉：<ul>${hit.map(h=>`<li><b>${PNAME[h.kind]}</b> <span class="raw">${esc(h.t)}</span></li>`).join('')}</ul><div class="row"><button type="button" class="go" id="pdrop">幫我拿掉</button><button type="button" id="pkeep">這些不是個人資料，照樣整理</button></div></div>`:''}
+// The list of what came out of the old note, and the old words beside each question.
+function lastSeen(){const e=$('presult');e.hidden=!PREV;document.querySelectorAll('#form fieldset[data-f]').forEach(x=>{const ns=nsOf(x),k=x.dataset.f,o=was(ns,k),l=carried(ns,k);x.classList.toggle('last',l);let p=x.querySelector(':scope>.was');if(!o){p?.remove();return}if(!p){p=document.createElement('p');p.className='was';(x.querySelector(':scope>legend,:scope>.lab')).after(p);p.innerHTML=`<i>上次</i> <span class="raw">${esc(o.join('；'))}</span>`}});
+ const left=PREV?Object.keys(PREV.ref).map(id=>id.split('.')).filter(([ns,k])=>(ns==='base'||S.mods.includes(ns)||wounds().includes(ns))&&!filled(V(ns)[k])):[];
+ const name=([ns,k])=>(isW(ns)?'傷口'+(wcount()>1?' '+wno(ns):'')+' ':'')+nm(fieldOf(ns,k));
+ $('plast').hidden=!left.length;$('plast').innerHTML=left.length?`<b>上次有寫，今天還沒填：</b>${left.map(x=>esc(name(x))).join('、')}`:'';
+ if(!PREV)return;const item=(ns,k,t,c='')=>`<button type="button" data-ns="${ns}" data-k="${k}" class="${c}"><span class="z">${esc(name([ns,k]))}</span><span class="raw">${esc(t)}</span></button>`,
+  block=(h,sub,n,body,c='')=>n?`<div class="pb ${c}"><h4>${h} <em>${n}</em></h4><p class="s">${sub}</p>${body}</div>`:'',
+  fold1=(h,n,body)=>n?`<details class="dd" data-h="${h}"${shut.has(h)?' open':''}><summary><b>${h}</b><span class="sel">${n}</span></summary><div>${body}</div></details>`:'',shut=new Set([...e.querySelectorAll('details[open]')].map(d=>d.dataset.h)),
+  mark=u=>{let h=esc(u.t);for(const w of[...u.left].sort((a,b)=>b.length-a.length))h=h.replace(esc(w),()=>`<mark>${esc(w)}</mark>`);return h},
+  kept=Object.keys(S.last||{}).map(id=>id.split('.')).filter(([ns,k])=>carried(ns,k)&&!['via','pack','wday','shby','shd','omu'].includes(k)),refs=Object.keys(PREV.ref).map(id=>id.split('.')).filter(([ns])=>ns==='base'||S.mods.includes(ns)||wounds().includes(ns)),ul=a=>`<ul class="raw">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+ e.innerHTML=`<div class="ph"><h3>上次的重點</h3><button type="button" id="pclose">關掉</button></div><div class="pg">`
+ +block('上次留給之後的事','出門前先看。不會寫進新紀錄。',PREV.todo.length,ul(PREV.todo.map(esc)),'do')
+ +block('沒有完全看懂','畫線的部分沒有帶入，請自己看。',PREV.un.length,ul(PREV.un.map(mark)),'un')
+ +block('今天要重新填','只給你參考，不會寫進新紀錄。',refs.length,`<div class="pi">${refs.map(([ns,k])=>item(ns,k,was(ns,k).join('；'),filled(V(ns)[k])?'ok':'')).join('')}</div>`,'again')
+ +'</div>'+fold1('已帶入，還沒核對',kept.length,`<div class="pi">${kept.map(([ns,k])=>item(ns,k,k==='who'?medline(V('base').who):k==='sh'?shower(V('base').sh):answer(ns,k,V(ns)[k]))).join('')}</div>`)+fold1('其他沒有帶入的句子',PREV.skip.length,ul(PREV.skip.map(esc)))+'<p class="s">重新整理網頁後，這份重點就會消失。</p>'}
+$('ptext').addEventListener('input',()=>pwarn());
+$('pgo').onclick=()=>takeIn($('ptext').value);
+$('pwarn').addEventListener('click',e=>{const t=$('ptext');if(e.target.id==='pdrop'){t.value=PASTE.dropPII(t.value);pwarn();$('pgo').focus()}else if(e.target.id==='pkeep')takeIn(t.value)});
+$('presult').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pclose'){const o=PREV;PREV=null;out();return toast('已關掉上次的重點',()=>{PREV=o;out()})}if(b.dataset.k)goField(b.dataset.ns,b.dataset.k)});
 const start=()=>{const o=load(SS,'cn-draft',null);if(o?.v){S={...blank(),...upgrade(ren(o))};if(o.ver<14&&!NODEF&&S.edit===null&&!S.mods.length&&!Object.values(S.v).some(v=>Object.values(v).some(x=>x?.length)))addDef();if(SIMPLE&&S.edit===null&&!S.mods.length&&S.def&&!S.ok&&Object.entries(V('base')).every(([k,x])=>!filled(x)||S.def[k]||k==='wday'))fresh()}else fresh();setMode();all()};
 // Put the page into the chosen language. Everything the page draws is swapped before it is shown; the note, saved names and phrases,
 // and the sentences on the cards are left alone. The Chinese is remembered, so the fixed texts can be put back.
-const zhNow=new Map(),KEEP='#out,#presets,#lang,[data-q]:not(#dflow *),.sum .has,.sum .def,script,style',ATT=['placeholder','aria-label','data-ph'];
+const zhNow=new Map(),KEEP='#out,#presets,.raw,#lang,[data-q]:not(#dflow *),.sum .has,.sum .def,script,style',ATT=['placeholder','aria-label','data-ph'];
 function swap(root){if(root.nodeType===3)return swapText(root);if(root.nodeType!==1)return;const w=document.createTreeWalker(root,4);for(let n;n=w.nextNode();)swapText(n);for(const e of[root,...root.querySelectorAll('[placeholder],[aria-label],[data-ph]')])swapAtt(e)}
 function swapText(n){if(!HAN.test(n.data)||!n.parentElement)return;const k=n.parentElement.closest(KEEP);if(k&&!(k.matches('.sum *')&&n.parentElement!==k))return;const t=tr(n.data);if(t!==n.data){zhNow.set(n,[n.data,t]);n.data=t}}
 function swapAtt(e){if(e.closest('#lang,#presets'))return;for(const a of ATT){const x=e.getAttribute(a);if(x&&HAN.test(x)){const t=tr(x);if(t!==x){zhNow.set(e,[...(zhNow.get(e)||[]),[a,x]]);e.setAttribute(a,t)}}}}
