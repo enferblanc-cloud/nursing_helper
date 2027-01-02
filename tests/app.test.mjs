@@ -240,6 +240,7 @@ test('changes that clash with an independent answer reopen its card', async () =
 
 test('an added section counts as unchecked until it is done, and clearing starts again', async () => {
   const {context, page} = await open();
+  await page.click('#addons summary');
   await page.click('#t-wound');
   for (const h of ['', 'CNS', 'CVS/RESP', 'GIT/RENAL', 'MED', 'MOB', 'SKIN', 'SOCIAL', 'PATH', 'PLAN']) await page.click(`${card(h)} .okb`);
   assert.match(await page.innerText('#chkl'), /還有 1 段沒檢查/);
@@ -293,6 +294,7 @@ test('selector asks depth and heel, flags a dressing that no longer fits and kee
 
 test('asks the browser not to translate, spell-check online or remember what is typed', async () => {
   const {context, page} = await open(undefined, {full: true});
+  await page.click('#addons summary');
   await page.click('#t-wound');
   assert.equal(await page.getAttribute('html', 'translate'), 'no');
   assert.equal(await page.$eval('#out', e => e.spellcheck), false);
@@ -504,4 +506,21 @@ test('catheter findings are written the way the owner asked', async () => {
     assert.deepEqual(problems, []);
     await context.close();
   }
+});
+
+for (const full of [false, true]) test(`adding a section sits at the top and opens on a tap, ${full ? 'full' : 'simple'} view`, async () => {
+  const {context, page, problems} = await open({width: 340, height: 780}, {full});
+  assert.equal(await page.isVisible('#mods'), false);
+  const first = await page.evaluate(() => { const y = id => document.getElementById(id).getBoundingClientRect().top; return [...document.querySelector('.main').children].filter(e => e.offsetHeight).every(e => e.id === 'addons' || e.getBoundingClientRect().top > y('addons')); });
+  assert.ok(first);
+  assert.ok(await page.$eval('#addons summary', e => e.offsetHeight) >= 44);
+  await page.click('#addons summary');
+  assert.ok(await page.isVisible('#t-idc'));
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 340);
+  await page.click('#t-idc');
+  assert.ok(await page.isVisible('#form [data-n=idc]'));
+  assert.equal(await page.isVisible('#mods'), full);
+  assert.match(await page.innerText('#addons .sel'), /導尿管|IDC/);
+  assert.deepEqual(problems, []);
+  await context.close();
 });

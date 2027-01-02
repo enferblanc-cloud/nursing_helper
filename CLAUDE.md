@@ -46,7 +46,7 @@ The interface is Traditional Chinese (Taiwan) with English clinical terms, and c
 - The left bar uses short English capitals (VISIT, CNS, IDC) in both languages.
 - Few words, rounded fonts (Chiron GoRound TC and Nunito), soft corners, and the street picture in the header, on phones too.
 - Readings (BP, HR, SpO2, BGL and so on) are never filled in beforehand, and PATH starts empty.
-- 打開完整版 opens the full view and the browser remembers it. There all options stay laid out and work with one tap. Don't hide them in expandable rows. The exceptions are the rarely used groups that are already dropdowns (Education, Communication, D/C handover).
+- 打開完整版 opens the full view and the browser remembers it. There all options stay laid out and work with one tap. Don't hide them in expandable rows. `加入項目` (add a section) is at the very top in both views, closed until it is tapped; its closed line names the added sections. The other exceptions are the rarely used groups that are already dropdowns (Education, Communication, D/C handover).
 - The nurse uses it on a phone, so check 340 and 390 px first. Nobody should have to fill the note from top to bottom: the left bar (`#jump`) is always in view, lists every system, and shows the questions of the current one. 找項目 opens the whole list with a search. From 1000 px the whole list stays open.
 - Simple enough for a few taps, clean and professional, clear sections and large text. Indigo with apricot. No green.
 - Defaults have a dashed frame until the nurse confirms them. `DEF` applies to both views. `DEFS` adds meal prep, medication, aid, falls and living with family in the simple view only, because each card is meant to be checked there. PATH has no defaults, and PLAN has only the weekly weight.
