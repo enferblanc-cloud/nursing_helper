@@ -180,9 +180,9 @@ test('simple view copies at any time, says what is unchecked, and leaves normal 
   assert.doesNotMatch(await page.innerText('#toast'), /還沒檢查/);
   const text = await note(page);
   assert.match(text, /CVS\/RESP: Nil issues noted\./);
-  assert.match(text, /Conx 2/); assert.match(text, /D\+I/);
+  assert.match(text, /Sleeps well\. Denied pain\./); assert.match(text, /Conx 2/); assert.match(text, /D\+I/);
   assert.match(text, /Weekly weight on Thu on Service scale/);
-  assert.doesNotMatch(text, /Nil SOB|Nil chest pain|Nil nausea|Nil urinary|Denied pain|pain at rest|Nil recent falls/);
+  assert.doesNotMatch(text, /Nil SOB|Nil chest pain|Nil nausea|Nil urinary|Nil recent falls/);
   assert.deepEqual(problems, []);
   await context.close();
 });
@@ -459,13 +459,14 @@ for (const full of [false, true]) test(`blood taken has a typed drop-off, left o
 for (const full of [false, true]) test(`pain has one place and two scores, ${full ? 'full' : 'simple'} view`, async () => {
   const {context, page, problems} = await open({width: 340, height: 780}, {full});
   const show = async () => { if (!full && !await page.isVisible('#form [data-h=CNS] [data-k=pain]')) await page.click('#form [data-h=CNS] [data-ch=pain]'); };
-  assert.doesNotMatch(await note(page), /pain/i);
+  assert.match(await note(page), /Denied pain\./);
   await show();
   assert.equal(await page.isVisible('#form [data-f=pmsc]'), false);
   await page.click('#form [data-h=CNS] [data-k=pain][data-o="Reports pain"]');
   assert.deepEqual(await page.$$eval('#form [data-h=CNS] [data-f]', l => l.filter(e => e.offsetParent).map(e => e.dataset.f).filter(k => /^p/.test(k))), ['pain', 'plocd', 'pscore', 'pmsc']);
   await page.fill('#n-base-plocd', 'R knee');
   assert.match(await note(page), /Reports pain to R knee\.(\n|$)/);
+  assert.doesNotMatch(await note(page), /Denied/);
   await page.click('#form [data-k=pmsc][data-o="7"]');
   assert.match(await note(page), /Reports pain to R knee - 7\/10 when mobilising\./);
   await page.click('#form [data-h=CNS] [data-k=pscore][data-o="2"]');
@@ -473,7 +474,8 @@ for (const full of [false, true]) test(`pain has one place and two scores, ${ful
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 340);
   await show();
   await page.click('#form [data-h=CNS] [data-k=pain][data-o="Denied pain"]');
-  assert.doesNotMatch(await note(page), /pain|knee|mobilising|7\/10/);
+  assert.doesNotMatch(await note(page), /Reports|knee|mobilising|7\/10/);
+  assert.match(await note(page), /Denied pain\./);
   assert.deepEqual(problems, []);
   await context.close();
 });
@@ -482,10 +484,10 @@ test('drafts from before the pain question changed keep their words', async () =
   for (const [ver, base, want] of [
     [22, {pain: 'Reports pain', pscore: '6', plocd: 'R knee', x_cns: 'Worse at night'}, 'CNS: Reports pain 6/10 to R knee. Worse at night.'],
     [22, {pain: 'Reports pain', plocd: 'R knee'}, 'CNS: Reports pain to R knee.'],
-    [22, {pain: 'Denied pain', sleep: 'Poor sleep'}, 'CNS: Poor sleep.'],
+    [22, {pain: 'Denied pain', sleep: 'Poor sleep'}, 'CNS: Poor sleep. Denied pain.'],
     [23, {pain: 'Reports pain at rest', pscore: '2', plocd: 'R knee', pmob: 'Reports pain when mobilising', pmsc: '7', pmloc: 'R knee'}, 'CNS: Reports pain to R knee - 2/10 at rest, 7/10 when mobilising.'],
     [23, {pain: 'Denied pain at rest', pmob: 'Reports pain when mobilising', pmsc: '7', pmloc: 'L hip'}, 'CNS: Reports pain to L hip - 7/10 when mobilising.'],
-    [23, {pain: 'Denied pain at rest', pmob: 'Denied pain when mobilising', sleep: 'Poor sleep'}, 'CNS: Poor sleep.'],
+    [23, {pain: 'Denied pain at rest', pmob: 'Denied pain when mobilising', sleep: 'Poor sleep'}, 'CNS: Poor sleep. Denied pain.'],
   ]) {
     const {context, page, problems} = await open(undefined, {full: true, draft: {ver, mods: [], v: {base}, d: {}, edit: null}});
     assert.equal((await note(page)).trim(), want);

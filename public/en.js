@@ -6,7 +6,7 @@ const EN={
 '社區護理小幫手':'Community Nurse Helper','測試版':'Test version','敷料建議未經護理人員審核。請勿輸入病人資料。':'Dressing advice not reviewed by a nurse. Do not enter patient details.',
 '功能':'Tools','寫紀錄':'Note','選敷料':'Dressing','敷料速查':'Library','跳到項目':'Jump to a section','找項目':'Find','例如 weight、排便':'e.g. weight, bowels','搜尋項目':'Search the questions','關閉':'Close',
 '細框':'Outline','正常，不會寫進紀錄':'normal, left out of the note','點選':'Tap','今天看到、做過的':'what you saw and did today','複製':'Copy','核對後按複製紀錄':'check, then press Copy note','貼上':'Paste','貼到公司系統':'into the clinical system',
-'我的常用組合':'My saved sets','加入項目':'Add a section','已先選好穩定病人的常見答案。':'The usual answers for a stable patient are already chosen. ','虛線框':'A dashed frame','是預設，不符就點別的答案，對的就按「都對，確認」。':' is a default. Tap another answer if it is wrong, or press “All correct” if it is right.',
+'我的常用組合':'My saved sets','額外項目':'Extra items','已先選好穩定病人的常見答案。':'The usual answers for a stable patient are already chosen. ','虛線框':'A dashed frame','是預設，不符就點別的答案，對的就按「都對，確認」。':' is a default. Tap another answer if it is wrong, or press “All correct” if it is right.',
 '預設答案：開':'Default answers: on','預設答案：關':'Default answers: off','下次想更快？把這次的選項存起來':'Save these choices for next time','取個名稱，例如：例行換藥':'Name it, e.g. Routine dressing','組合名稱':'Name of the set','儲存':'Save',
 '會存訪視類型、核對、處置和計畫。評估結果、數字和文字不會存，每次都要重新確認。':'Saves the visit type, actions and plan. Findings, numbers and typed text are not saved and must be checked each time.',
 '英文紀錄':'Note','你已手動修改內容，之後點選的項目和敷料不會自動加入。重新產生會蓋掉手動改的字。':'You edited the note by hand, so later choices and dressings are not added. Rebuilding it replaces your edits.','依選項重新產生':'Rebuild from the choices',

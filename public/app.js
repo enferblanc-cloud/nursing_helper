@@ -295,7 +295,7 @@ function navMap(){const L=secs(),q=$('nq').value.trim().toLowerCase();let stop=0
   for(const k in MOD)if(!S.mods.includes(k)&&[MOD[k][0],...MOD[k][4].map(f=>hay(f,''))].join(' ').toLowerCase().includes(q))hit.push([MOD[k][0].toLowerCase().includes(q)?0:2,`<button type="button" data-add="${k}"><span>＋ ${lab(MOD[k][0])}</span></button>`]);
   $('nmap').innerHTML=hit.length?`<div class="ng cur"><div class="ni">${hit.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join('')}</div></div>`:'<p class="s">找不到，換個字試試，例如 bowels 或 排便。</p>';return}
  $('nmap').innerHTML=L.map((x,i)=>{const[ns,h,z,fs]=x,items=fs.map(f=>{const n=navName(ns,f);return n&&navItem(ns,f,n)}).join('');return`<div class="ng" data-g="${i}"><button type="button" class="gh" id="j-${i}" data-j="${i}" data-t="${++stop}"><span class="rn">${stop}</span><span>${barName(x).replace('/','/<wbr>')}</span></button>${items&&`<div class="ni">${items}</div>`}</div>`}).join('')
-  +`<div class="ng add"><p class="s"><b>加入項目</b></p><div class="ni">${Object.keys(MOD).filter(k=>!S.mods.includes(k)).map(k=>`<button type="button" data-add="${k}"><span>＋ ${lab(MOD[k][0])}</span></button>`).join('')}</div></div>`;navState();spy()}
+  +`<div class="ng add"><p class="s"><b>額外項目</b></p><div class="ni">${Object.keys(MOD).filter(k=>!S.mods.includes(k)).map(k=>`<button type="button" data-add="${k}"><span>＋ ${lab(MOD[k][0])}</span></button>`).join('')}</div></div>`;navState();spy()}
 function navState(){document.querySelectorAll('#nmap [data-go]').forEach(b=>{const x=V(b.dataset.ns)[b.dataset.go],d=b.dataset.ns==='base'&&S.def?.[b.dataset.go],has=Array.isArray(x)?x.flat().some(y=>y&&y!=='tabs'):!!x;b.classList.toggle('def',!!d);b.classList.toggle('has',has&&!d)})}
 const navOpen=on=>{$('jump').classList.toggle('open',on);document.body.style.overflow=on?'hidden':'';if(!on&&$('nq').value){$('nq').value='';navMap()}if(on){$('jump').scrollTop=0;$('nclose').focus()}};
 // Go to one question. A question that is not showing yet leads to the one before it, which opens it.
@@ -338,7 +338,7 @@ function show(f,x){const o=f[4]||{},k=f[2];if(!x||!x.length)return'';
 const plain=t=>t.replace(/^Pt (?=able |unable |has )/,'').replace(/(^|\. )Pt can /,(m,a)=>/Family assists/.test(t)?m:a+'Can ');
 // Normal answers are ticks for the nurse and are left out of the note; only problems are written.
 // When every CVS/RESP answer is normal and nothing else is recorded there, the note says so in one line.
-const QUIET={cns:['Alert and orientated'],bow:'Bowels regular',pain:'Denied pain',sob:'Nil SOB',cp:'Nil chest pain',oed:'Nil oedema',cough:'Nil cough',nv:'Nil nausea or vomiting',uri:'Nil urinary symptoms',fall:'Nil recent falls'};
+const QUIET={cns:['Alert and orientated'],bow:'Bowels regular',sob:'Nil SOB',cp:'Nil chest pain',oed:'Nil oedema',cough:'Nil cough',nv:'Nil nausea or vomiting',uri:'Nil urinary symptoms',fall:'Nil recent falls'};
 const normal=(k,x)=>{const a=[].concat(x||[]);return!!QUIET[k]&&a.length>0&&a.every(y=>[].concat(QUIET[k]).includes(y))};
 const quiet=(ns,k)=>isW(ns)?k==='inf'&&V(ns).inf?.join()==='No clinical signs of infection':ns==='base'&&normal(k,V(ns)[k])&&(!CVS.includes(k)||CVS.every(q=>V(ns)[q])||CVS.some(q=>V(ns)[q]&&!normal(q,V(ns)[q])));
 const allClear=()=>{const v=V('base');return!v.cvn&&CVS.every(k=>normal(k,v[k]))&&!['bp','pbl','pbs','pbx','hr','rr','spo2','temp','x_cvs'].some(k=>[].concat(v[k]||[]).some(Boolean))};
